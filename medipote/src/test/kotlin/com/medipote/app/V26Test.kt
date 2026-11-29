@@ -162,7 +162,7 @@ class V26Test {
         val normal = HubCatalog.hidden(Settings(hiddenCards = setOf("suivi:sleep")))
         assertEquals(setOf("suivi:sleep"), normal)
         val sober = HubCatalog.hidden(Settings(hiddenCards = setOf("suivi:sleep"), sober = true))
-        assertEquals(setOf("suivi:sleep", "moi:shop", "moi:badges"), sober)
+        assertEquals(setOf("suivi:sleep", "moi:companion"), sober)
         // Still found with the search: nothing is lost.
         assertTrue(AppSearch.query(AppState(), "boutique").any { it.id == "moi:shop" })
         assertTrue(AppSearch.query(AppState(), "sobre").any { it.id == "sober" })

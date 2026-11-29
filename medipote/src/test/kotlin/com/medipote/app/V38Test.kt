@@ -142,7 +142,7 @@ class V38Test {
     // ───────────── Where it lives ─────────────
     @Test
     fun oneCardOfTheSoinsPage_findable_andOldSavesLoad() {
-        assertTrue(HubCatalog.EVERYTHING.any { it.key == "soins:vaccines" })
+        assertEquals("soins:docs", com.medipote.app.domain.Subjects.resolve("soins:vaccines").card)
         assertTrue(AppSearch.CATALOG.any { it.id == "soins:vaccines" })
         assertEquals("Ton calendrier selon ton âge", HubPreviews.vaccines(person(null), nov))
         assertEquals("À faire : grippe, covid-19, pneumocoque, zona", HubPreviews.vaccines(person(1950, doses = listOf("dtp" to LocalDate.of(2025, 1, 1))), nov).let { it })

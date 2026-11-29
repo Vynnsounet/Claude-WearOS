@@ -281,18 +281,18 @@ class WellbeingTest {
     }
 
     @Test
-    fun theHubsShowSymptomsAndTheGentleDayOnlyWhenTurnedOn() {
+    fun theSubjectsAreAlwaysThere_theirSectionsKeepTheOldKeys() {
         fun keys(state: AppState) = HubCatalog.cards(state).flatMap { it.second }.map { it.key }
-        assertFalse("suivi:symptoms" in keys(AppState()))
-        assertFalse("mieux:softday" in keys(AppState()))
-        assertTrue("suivi:symptoms" in keys(on()))
-        assertTrue("mieux:softday" in keys(on()))
-        // The page for hard moments is always there, and so is the way to turn the rest on.
-        assertTrue("mieux:feel" in keys(AppState()))
+        // Corps and Esprit are always there: when the support is off they invite instead of showing an empty page.
+        assertTrue("suivi:body" in keys(AppState()) && "suivi:mind" in keys(AppState()))
+        // The old keys of what moved lead into them.
+        assertEquals("suivi:body", com.medipote.app.domain.Subjects.resolve("suivi:symptoms").card)
+        assertEquals("suivi:mind", com.medipote.app.domain.Subjects.resolve("mieux:softday").card)
+        assertEquals("suivi:mind", com.medipote.app.domain.Subjects.resolve("mieux:feel").card)
+        assertEquals("suivi:mind", com.medipote.app.domain.Subjects.resolve("mieux:me").card)
         // One path per thing: the help for bad moments is the heart, not a second card.
         assertFalse("mieux:support" in keys(AppState()))
         assertFalse("mieux:breathe" in keys(AppState()))
         assertFalse("moi:day" in keys(AppState()))
-        assertTrue("mieux:me" in keys(AppState()))
     }
 }

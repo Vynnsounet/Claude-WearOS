@@ -90,7 +90,7 @@ class AppFlowTest {
 
         // Tabs are reachable
         // Each tab is a page of cards; a card opens its content under a back arrow.
-        compose.onNodeWithText("Moi").performClick()
+        compose.onNodeWithText("Bilan").performClick()
         compose.onNodeWithText("Statistiques").performClick()
         compose.onNodeWithText("💊  Traitements").performScrollTo().performClick()
         compose.onNodeWithText("14 derniers jours").assertExists()

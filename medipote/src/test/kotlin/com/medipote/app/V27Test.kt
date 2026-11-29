@@ -176,7 +176,7 @@ class V27Test {
 
     @Test
     fun theCalendarCardIsInTheCatalogAndTheSearch() {
-        assertTrue(HubCatalog.EVERYTHING.any { it.key == "suivi:calendar" })
+        assertTrue(com.medipote.app.domain.Subjects.resolve("suivi:calendar").card == "suivi:journal")
         assertTrue(AppSearch.query(AppState(), "calendrier").any { it.id == "suivi:calendar" })
         assertTrue(AppSearch.query(AppState(), "vacances").any { it.id == "pause" })
         assertTrue(AppSearch.query(AppState(), "suggestion").any { it.id == "ideas" })

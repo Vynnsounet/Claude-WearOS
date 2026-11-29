@@ -105,14 +105,15 @@ class SearchTest {
         assertTrue(Interest.hiddenFor(Interest.entries.toSet()).isEmpty())
         // Only the treatments: the mental health cards and the cycle are put away, the essentials stay.
         val hidden = Interest.hiddenFor(setOf(Interest.TREATMENTS))
-        assertTrue("mieux:softday" in hidden && "mieux:feel" in hidden && "suivi:cycle" in hidden && "suivi:symptoms" in hidden)
+        assertTrue("suivi:mind" in hidden && "suivi:cycle" in hidden && "suivi:sleep" in hidden)
         assertFalse("soins:treatments" in hidden)
         assertFalse("soins:agenda" in hidden)
         assertFalse("suivi:journal" in hidden)
         assertFalse("soins:docs" in hidden)
+        assertFalse("suivi:body" in hidden)
         // Mental health chosen: its cards are there; the cycle stays away unless asked for.
         val mental = Interest.hiddenFor(setOf(Interest.MENTAL))
-        assertFalse("mieux:feel" in mental || "suivi:symptoms" in mental)
+        assertFalse("suivi:mind" in mental || "suivi:body" in mental)
         assertTrue("suivi:cycle" in mental)
         // Nothing is ever lost: every hidden key is a real card.
         val real = HubCatalog.EVERYTHING.map { it.key }.toSet()

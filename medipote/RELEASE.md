@@ -66,6 +66,25 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.40.0 — l'appli rangée par sujets
+
+Rien n'est retiré : tout est regroupé par sujet, avec les mêmes écrans qu'avant.
+
+- **Suivi par sujets** : 🌙 Sommeil, 🌡️ Corps (symptômes, mesures), 🩸 Cycle, 💛 Esprit (journée douce, ressenti et soutien), 🍃 Habitudes (eau)
+  et 📖 Journal (journal, calendrier). Chaque carte a ses sections en pastilles : **Noter · Mes chiffres · Aide**.
+- **Bilan** (nouvel onglet) : statistiques, Ma période, Comprendre, Mon année et le rapport pour le médecin.
+- **Mieux-être n'est plus un onglet** : il est dans Suivi › Esprit ; les anciens liens y mènent.
+- **Carnet de santé** : une seule carte (Documents, Vaccins, Analyses, Fiche d'urgence, Rapport).
+- **Moi** plus léger : compagnon (Boutique, Badges), profil, réglages, sauvegarde.
+- **Un chiffre, une place** : les statistiques par sujet vivent sur la page du sujet (`SubjectStats`) ; l'accueil de Statistiques garde
+  la vue d'ensemble et les traitements ; l'eau se détaille dans Habitudes seulement.
+- **Une couleur par sujet** (`Subjects.color`) : pastille des cartes et filet sous la barre.
+- **Mémoire de position** : chaque onglet se rouvre là où tu étais (pendant la session).
+- `Subjects.resolve` : table de correspondance des anciennes clés (cartes devenues sections) ; épingles, recherche, notifications et
+  raccourcis arrivent au bon endroit. La recherche pointe maintenant sur la section exacte.
+- Tests : `V40Test` (correspondances, couleurs, cartes), `V40ScreensTest` (sections, lien, mémoire) ; les tests de statistiques
+  et de cartes suivent le nouveau rangement.
+
 ### 1.39.0 — beaucoup plus d'objets pour le compagnon
 
 - La boutique passe de 61 à **180 objets** : couleurs (21, dont des dégradés), chapeaux (32), lunettes (15), cou (20), jouets (21), effets (13),

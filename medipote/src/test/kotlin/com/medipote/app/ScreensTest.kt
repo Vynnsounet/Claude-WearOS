@@ -253,9 +253,9 @@ class ScreensTest {
         render("stats") { StatsScreen(sampleState(), now) }
         compose.onNodeWithText("📊  Vue d'ensemble").assertExists()
         compose.onNodeWithText("💊  Traitements").assertExists()
-        compose.onNodeWithText("🌙  Sommeil").assertExists()
-        compose.onNodeWithText("😊  Bien-être").assertExists()
-        // No symptom tab until the symptoms are turned on.
+        // The other subjects keep their numbers on their own page ("Mes chiffres"), not here.
+        compose.onNodeWithText("🌙  Sommeil").assertDoesNotExist()
+        compose.onNodeWithText("😊  Bien-être").assertDoesNotExist()
         compose.onNodeWithText("🌡️  Symptômes").assertDoesNotExist()
         compose.onNodeWithText("Sommeil").assertExists()
         compose.onNodeWithText("Moral").assertExists()
@@ -263,10 +263,22 @@ class ScreensTest {
         compose.onNodeWithText("💊  Traitements").performScrollTo().performClick()
         compose.onNodeWithText("14 derniers jours").assertExists()
         shot("stats_treatments")
-        compose.onNodeWithText("🌙  Sommeil").performScrollTo().performClick()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h2600dp-xhdpi")
+    fun subjectStats_sleepAndMindOnTheirOwnPage() {
+        render("stats_sleep") { com.medipote.app.ui.stats.SubjectStats("sleep", sampleState(), now) }
+        compose.onNodeWithText("7 j").assertExists()
         shot("stats_sleep")
-        compose.onNodeWithText("😊  Bien-être").performScrollTo().performClick()
-        shot("stats_wellbeing")
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h3000dp-xhdpi")
+    fun statsOverviewKeepsHardDaysAndSmallWins() {
+        render("stats_overview_well") { StatsScreen(wellState(), now) }
+        compose.onNodeWithText("Jours difficiles").assertExists()
+        compose.onNodeWithText("Petites victoires").assertExists()
     }
 
     @Test
@@ -281,10 +293,7 @@ class ScreensTest {
             s.copy(sleep = nights)
         }
         var manage = 0
-        render("stats_symptoms") { StatsScreen(state, now, onManageSymptoms = { manage++ }) }
-        compose.onNodeWithText("Jours difficiles").assertExists()
-        compose.onNodeWithText("Petites victoires").assertExists()
-        compose.onNodeWithText("🌡️  Symptômes").performScrollTo().performClick()
+        render("stats_symptoms") { com.medipote.app.ui.stats.SubjectStats("body", state, now, onManageSymptoms = { manage++ }) }
         compose.onNodeWithText("😴  Fatigue").assertExists()
         compose.onAllNodesWithText("force moyenne").onFirst().assertExists()
         compose.onNodeWithText("Liens avec ton sommeil").assertExists()
@@ -305,10 +314,7 @@ class ScreensTest {
             if (extra.any { it.date == d }) null else com.medipote.app.data.DayEntry(d, mental = if (phase == com.medipote.app.domain.CyclePhase.LUTEAL) 2 else 4, physical = 3)
         }.toList()
         state = state.copy(journal = (extra + moods).sortedByDescending { it.date })
-        render("stats_cycle") { StatsScreen(state, now) }
-        // The overview carries the cycle too; the cycle page ignores the period selector.
-        compose.onNodeWithText("Cycle moyen").assertExists()
-        compose.onNodeWithText("🩸  Cycle").performScrollTo().performClick()
+        render("stats_cycle") { com.medipote.app.ui.stats.SubjectStats("cycle", state, now) }
         compose.onNodeWithText("Durée de tes cycles").assertExists()
         compose.onNodeWithText("Selon la phase").assertExists()
         compose.onNodeWithText("Flux").assertExists()
@@ -319,19 +325,10 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "w400dp-h900dp-xhdpi")
-    fun statsHasNoCycleTabWithoutACycle() {
-        val s = sampleState().let { it.copy(profile = it.profile!!.copy(menstruating = false)) }
-        render("stats_no_cycle") { StatsScreen(s, now) }
-        compose.onNodeWithText("🩸  Cycle").assertDoesNotExist()
-    }
-
-    @Test
-    @Config(qualifiers = "w400dp-h900dp-xhdpi")
     fun statsSymptomsTabWithNothingFollowed() {
         val on = sampleState().let { it.copy(settings = it.settings.copy(wellbeing = com.medipote.app.data.WellbeingSettings(enabled = true))) }
         var manage = 0
-        render("stats_symptoms_none") { StatsScreen(on, now, onManageSymptoms = { manage++ }) }
-        compose.onNodeWithText("🌡️  Symptômes").performScrollTo().performClick()
+        render("stats_symptoms_none") { com.medipote.app.ui.stats.SubjectStats("body", on, now, onManageSymptoms = { manage++ }) }
         compose.onNodeWithText("Choisir mes symptômes").performClick()
         org.junit.Assert.assertEquals(1, manage)
     }
@@ -342,8 +339,7 @@ class ScreensTest {
         var s = wellState()
         s = com.medipote.app.domain.Wellbeing.win(s, "tea", "Me préparer une boisson chaude", 5, now).state
         s = com.medipote.app.domain.Wellbeing.win(s, "breath", "Faire 5 respirations lentes", 5, now.minusDays(2)).state
-        render("stats_wins") { StatsScreen(s, now) }
-        compose.onNodeWithText("😊  Bien-être").performScrollTo().performClick()
+        render("stats_wins") { com.medipote.app.ui.stats.SubjectStats("mind", s, now) }
         compose.onNodeWithText("💛  Petites victoires").assertExists()
         compose.onNodeWithText("•  Me préparer une boisson chaude").assertExists()
         // Nothing shown as missing.
@@ -1753,7 +1749,7 @@ class ScreensTest {
         val state = wellState()
         val toggled = mutableListOf<Pair<String, Boolean>>()
         render("cards_layout") { com.medipote.app.ui.settings.CardsScreen(state, { k, h -> toggled += k to h }, {}, {}) }
-        compose.onNodeWithText("Symptômes").assertExists()
+        compose.onNodeWithText("Esprit").assertExists()
         compose.onNodeWithContentDescription("Afficher Agenda").performClick()
         org.junit.Assert.assertEquals(listOf("soins:agenda" to true), toggled)
     }

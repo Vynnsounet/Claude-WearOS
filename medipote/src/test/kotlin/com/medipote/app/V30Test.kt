@@ -343,7 +343,7 @@ class V30Test {
         assertTrue("pharmacy" in ids("pharmacie"))
         assertTrue("checkups" in ids("dentiste"))
         assertTrue("after_appointment" in ids("après la consultation"))
-        assertTrue(HubCatalog.EVERYTHING.any { it.key == "suivi:labs" })
+        assertEquals("soins:docs", com.medipote.app.domain.Subjects.resolve("suivi:labs").card)
         HubCatalog.EVERYTHING.forEach { c -> assertTrue(c.key, AppSearch.CATALOG.any { it.id == c.key }) }
     }
 
