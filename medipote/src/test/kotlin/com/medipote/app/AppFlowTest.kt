@@ -101,10 +101,15 @@ class AppFlowTest {
         compose.onNodeWithText("Sommeil").performClick()
         compose.onNodeWithText("Comment as-tu dormi cette nuit ?").assertExists()
         compose.onNodeWithText("Moi").performClick()
-        compose.onNodeWithContentDescription("Retour").performClick() // back from the statistics to the page of cards
-        compose.onNodeWithText("Boutique").performClick()
+        compose.onNodeWithText("Mon compagnon").performClick()
+        compose.onNodeWithText("🛍️  Boutique").performClick()
         compose.onNodeWithText("Touche un objet", substring = true).assertExists()
-        compose.onNodeWithText("Mieux-être").performClick()
+        // The Suivi tab reopens where it was left (Sommeil); back to the cards, then Esprit and its support section.
+        compose.onNodeWithText("Suivi").performClick()
+        compose.onNodeWithText("Comment as-tu dormi cette nuit ?").assertExists()
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithText("Esprit").performClick()
+        compose.onNodeWithText("💭  Ressenti et soutien").performClick()
         compose.onNodeWithText("Ce que je ressens").assertExists()
         // The search is one tap away, and finds a card by the words people use.
         compose.onNodeWithContentDescription("Chercher dans l'appli").performClick()
