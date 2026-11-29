@@ -444,6 +444,17 @@ et « Jour par jour » a rejoint le journal. Une carte ouverte montre où l'on e
 
 ![](docs/labs.png) ![](docs/lab_detail.png) ![](docs/travel.png) ![](docs/emergency.png)
 
+## L'appli rangée par sujets (1.40)
+
+Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins · Suivi · Bilan · Moi**.
+
+- **Suivi** : un sujet par carte (🌙 Sommeil, 🌡️ Corps, 🩸 Cycle, 💛 Esprit, 🍃 Habitudes, 📖 Journal), chacun avec ses sections en pastilles
+  (**Noter · Mes chiffres · Aide**). Mieux-être est maintenant dans Esprit, et les chiffres de chaque sujet sont sur sa page.
+- **Bilan** : statistiques, Ma période, Comprendre, Mon année, rapport pour le médecin.
+- **Soins** : une seule carte « Carnet de santé » (documents, vaccins, analyses, fiche d'urgence, rapport).
+- **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
+- Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
+
 ## Le compagnon : 180 objets pour le personnaliser
 
 Boutique de ton compagnon : **21 couleurs** (dont des dégradés), **32 chapeaux**, **15 paires de lunettes**, **20 objets pour le cou**, **12 détails
