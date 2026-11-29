@@ -909,7 +909,7 @@ private fun PrnCard(
 /** Water of the day, drink by drink: a tap for the usual quantities, your own number, and the list of what was drunk. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WaterCard(
+internal fun WaterCard(
     ml: Int,
     goal: Int,
     drinks: List<com.medipote.app.data.Drink>,

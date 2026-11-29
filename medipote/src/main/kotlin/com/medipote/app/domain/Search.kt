@@ -28,7 +28,7 @@ data class SearchEntry(
  * and documents; nothing typed is kept or sent.
  */
 object AppSearch {
-    private fun card(tab: String, key: String) = SearchTarget.Route("$tab?card=$key")
+    private fun card(@Suppress("UNUSED_PARAMETER") tab: String, key: String) = SearchTarget.Route(Subjects.resolve(key).route)
     private fun go(route: String) = SearchTarget.Route(route)
 
     /** Every screen and card, with the words people use for it. */
@@ -40,23 +40,28 @@ object AppSearch {
         SearchEntry("soins:docs", "📂", "Carnet de santé", "Soins", listOf("ordonnance", "ordonnance renouvelée", "renouveler", "document", "documents", "analyse", "résultats", "compte rendu", "pdf", "photo", "scan"), card("treatments", "soins:docs")),
         // ── Suivi ──
         SearchEntry("suivi:journal", "📖", "Journal", "Suivi", listOf("humeur", "note", "notes", "écrire", "journée", "aujourd'hui", "moral"), card("suivi", "suivi:journal")),
-        SearchEntry("suivi:calendar", "🗓️", "Calendrier", "Suivi", listOf("mois", "vue du mois", "jour par jour", "historique", "agenda du mois", "mes jours", "calendrier"), card("suivi", "suivi:calendar")),
-        SearchEntry("suivi:labs", "🧪", "Analyses", "Suivi", listOf("prise de sang", "résultats", "tsh", "thyroïde", "ferritine", "vitamine d", "cholestérol", "glycémie", "hba1c", "bilan sanguin", "laboratoire", "valeurs"), card("suivi", "suivi:labs")),
-        SearchEntry("suivi:checkup", "🔎", "Comprendre", "Suivi", listOf("pourquoi je me sens mal", "expliquer", "explication", "dois-je consulter", "consulter", "médecin", "rendez-vous médecin", "anomalie", "inquiet", "inquiète", "bilan", "conseils cycle", "conseils sommeil", "alerte"), card("suivi", "suivi:checkup")),
+        SearchEntry("suivi:calendar", "🗓️", "Calendrier", "Suivi › Journal", listOf("mois", "vue du mois", "jour par jour", "historique", "agenda du mois", "mes jours", "calendrier"), card("suivi", "suivi:calendar")),
+        SearchEntry("suivi:labs", "🧪", "Analyses", "Soins › Carnet de santé", listOf("prise de sang", "résultats", "tsh", "thyroïde", "ferritine", "vitamine d", "cholestérol", "glycémie", "hba1c", "bilan sanguin", "laboratoire", "valeurs"), card("suivi", "suivi:labs")),
+        SearchEntry("suivi:checkup", "🔎", "Comprendre", "Bilan", listOf("pourquoi je me sens mal", "expliquer", "explication", "dois-je consulter", "consulter", "médecin", "rendez-vous médecin", "anomalie", "inquiet", "inquiète", "bilan", "conseils cycle", "conseils sommeil", "alerte"), card("suivi", "suivi:checkup")),
         SearchEntry("suivi:sleep", "🌙", "Sommeil", "Suivi", listOf("dormir", "nuit", "nuits", "sieste", "siestes", "réveil", "réveils", "coucher", "insomnie"), card("suivi", "suivi:sleep")),
-        SearchEntry("suivi:measures", "🩺", "Mesures", "Suivi", listOf("tension", "poids", "pouls", "glycémie", "température", "saturation", "oxygène", "fréquence cardiaque"), card("suivi", "suivi:measures")),
+        SearchEntry("suivi:measures", "🩺", "Mesures", "Suivi › Corps", listOf("tension", "poids", "pouls", "glycémie", "température", "saturation", "oxygène", "fréquence cardiaque"), card("suivi", "suivi:measures")),
         SearchEntry("suivi:cycle", "🩸", "Cycle", "Suivi", listOf("règles", "menstruations", "ovulation", "protection", "tampon", "serviette", "cycle menstruel", "période"), card("suivi", "suivi:cycle")),
-        SearchEntry("suivi:symptoms", "🌡️", "Symptômes", "Suivi", listOf("symptôme", "douleur", "fatigue", "mal", "ressenti", "intensité", "noter un symptôme", "où ça fait mal", "schéma du corps", "zone", "dos", "tête", "ventre", "localiser"), card("suivi", "suivi:symptoms")),
+        SearchEntry("suivi:symptoms", "🌡️", "Symptômes", "Suivi › Corps", listOf("symptôme", "douleur", "fatigue", "mal", "ressenti", "intensité", "noter un symptôme", "où ça fait mal", "schéma du corps", "zone", "dos", "tête", "ventre", "localiser"), card("suivi", "suivi:symptoms")),
         // ── Mieux-être ──
-        SearchEntry("mieux:softday", "💛", "Journée douce", "Mieux-être", listOf("mission", "missions", "énergie", "petite victoire", "journée lourde", "tâche"), card("mieux", "mieux:softday")),
-        SearchEntry("mieux:feel", "💭", "Ce que je ressens", "Mieux-être", listOf("anxiété", "angoisse", "panique", "tristesse", "moral bas", "déprime", "dépression", "poitrine serrée", "fatigue extrême", "envie de rien"), go("support_feel")),
-        SearchEntry("mieux:rituals", "✨", "Rituels du matin et du soir", "Mieux-être", listOf("rituel", "matin", "soir", "routine"), go("ritual/MORNING")),
-        SearchEntry("mieux:me", "🌿", "Ce qui m'accompagne", "Mieux-être", listOf("maladie", "condition", "hashimoto", "diabète", "asthme", "thyroïde", "mes symptômes à suivre", "mes missions"), go("wellbeing_me")),
+        SearchEntry("mieux:softday", "💛", "Journée douce", "Suivi › Esprit", listOf("mission", "missions", "énergie", "petite victoire", "journée lourde", "tâche"), card("mieux", "mieux:softday")),
+        SearchEntry("mieux:feel", "💭", "Ce que je ressens", "Suivi › Esprit", listOf("anxiété", "angoisse", "panique", "tristesse", "moral bas", "déprime", "dépression", "poitrine serrée", "fatigue extrême", "envie de rien"), go("support_feel")),
+        SearchEntry("mieux:rituals", "✨", "Rituels du matin et du soir", "Suivi › Esprit", listOf("rituel", "matin", "soir", "routine"), go("ritual/MORNING")),
+        SearchEntry("mieux:me", "🌿", "Ce qui m'accompagne", "Suivi › Esprit", listOf("maladie", "condition", "hashimoto", "diabète", "asthme", "thyroïde", "mes symptômes à suivre", "mes missions"), go("wellbeing_me")),
         // ── Moi ──
-        SearchEntry("moi:stats", "📊", "Statistiques", "Moi", listOf("stats", "courbe", "graphique", "observance", "bilan", "moyenne", "évolution"), card("moi", "moi:stats")),
-        SearchEntry("moi:year", "📆", "Mon année", "Moi", listOf("année en pixels", "pixels", "calendrier"), card("moi", "moi:year")),
-        SearchEntry("moi:shop", "🛍️", "Boutique", "Moi", listOf("objets", "habits", "compagnon", "points", "acheter", "souhait", "chapeau"), card("moi", "moi:shop")),
-        SearchEntry("moi:badges", "🏅", "Badges et défis", "Moi", listOf("badge", "défi", "défis", "récompense", "série", "trophée"), card("moi", "moi:badges")),
+        SearchEntry("moi:stats", "📊", "Statistiques", "Bilan", listOf("stats", "courbe", "graphique", "observance", "bilan", "moyenne", "évolution"), card("moi", "moi:stats")),
+        SearchEntry("moi:year", "📆", "Mon année", "Bilan", listOf("année en pixels", "pixels", "calendrier"), card("moi", "moi:year")),
+        SearchEntry("moi:shop", "🛍️", "Boutique", "Moi › Compagnon", listOf("objets", "habits", "compagnon", "points", "acheter", "souhait", "chapeau"), card("moi", "moi:shop")),
+        SearchEntry("moi:badges", "🏅", "Badges et défis", "Moi › Compagnon", listOf("badge", "défi", "défis", "récompense", "série", "trophée"), card("moi", "moi:badges")),
+        // ── Les sujets du Suivi, le Bilan et le compagnon ──
+        SearchEntry("suivi:body", "🌡️", "Corps : symptômes, douleur, mesures", "Suivi", listOf("corps", "santé du corps", "symptôme", "douleur", "mesure", "tension", "poids"), card("suivi", "suivi:body")),
+        SearchEntry("suivi:mind", "💛", "Esprit : ressenti, journée douce, soutien", "Suivi", listOf("esprit", "mental", "psychologique", "moral", "ressenti", "soutien", "rituels", "journée douce"), card("suivi", "suivi:mind")),
+        SearchEntry("suivi:habits", "🍃", "Habitudes : eau et plus", "Suivi", listOf("habitudes", "hydratation", "eau", "boire", "verre"), card("suivi", "suivi:habits")),
+        SearchEntry("moi:companion", "🐾", "Mon compagnon : boutique et badges", "Moi", listOf("compagnon", "animal", "boutique", "badges", "points"), card("moi", "moi:companion")),
         // ── Aide quand ça ne va pas ──
         SearchEntry("support", "❤️", "Ça ne va pas", "Le cœur en haut de l'écran", listOf("aide", "soutien", "urgence", "détresse", "3114", "suicide", "idées noires", "mal", "à l'aide", "personnes de confiance"), go("support")),
         SearchEntry("breathe", "🌬️", "Respirer", "Ça ne va pas", listOf("respiration", "calmer", "cohérence cardiaque", "souffle", "stress"), go("support_breathe")),
@@ -76,7 +81,7 @@ object AppSearch {
         SearchEntry("log_symptom", "🌡️", "Noter un symptôme", "Noter", listOf("symptôme", "douleur", "fatigue", "ressenti"), go("symptoms")),
         SearchEntry("task", "🧩", "Découper une tâche en petites étapes", "Mieux-être › Journée douce", listOf("tâche", "procrastination", "trop gros", "ménage", "papiers"), go("task_new")),
         // ── Réglages et le reste ──
-        SearchEntry("report", "📄", "Rapport pour le médecin (PDF)", "Moi › Statistiques", listOf("pdf", "médecin", "rapport", "imprimer", "partager", "consultation"), go("report")),
+        SearchEntry("report", "📄", "Rapport pour le médecin (PDF)", "Bilan", listOf("pdf", "médecin", "rapport", "imprimer", "partager", "consultation"), go("report")),
         SearchEntry("settings", "⚙️", "Paramètres", "En haut à droite", listOf("réglages", "options", "configuration"), go("settings")),
         SearchEntry("profile", "👤", "Profil médical", "En haut de l'écran", listOf("antécédents", "allergies", "âge", "taille", "poids", "informations"), go("profile")),
         SearchEntry("home_layout", "🏠", "Mon accueil", "Paramètres", listOf("accueil", "blocs", "ordre", "simple", "complet", "afficher", "masquer"), go("home_layout")),
@@ -95,8 +100,8 @@ object AppSearch {
         SearchEntry("emergency", "🚑", "Fiche d'urgence", "Profil médical", listOf("urgence", "secours", "allergies", "groupe sanguin", "samu", "pompiers", "infos d'urgence", "personnes à prévenir"), go("emergency")),
         SearchEntry("scan", "📷", "Scanner une boîte de médicament", "Soins › Traitements", listOf("scanner", "code", "boîte", "code-barres", "datamatrix", "ajouter un médicament", "dosage"), go("search")),
         SearchEntry("evening", "🌆", "Ma soirée : café, repas, sortie… et mes nuits", "Suivi › Sommeil", listOf("facteurs", "café", "alcool", "repas tardif", "soirée", "caféine", "ce qui change mes nuits", "substances", "écrans", "sport"), card("suivi", "suivi:sleep")),
-        SearchEntry("suivi:timeline", "🕰️", "Ma période : tout sur une ligne", "Suivi", listOf("frise", "chronologie", "historique", "depuis quand", "avant après", "changement de traitement", "ligne de temps", "qu'est-ce qui a changé"), card("suivi", "suivi:timeline")),
-        SearchEntry("soins:vaccines", "💉", "Vaccins : mon calendrier", "Soins", listOf("vaccin", "vaccination", "rappel", "grippe", "covid", "tétanos", "dtp", "zona", "pneumocoque", "carnet de vaccination", "ror", "hpv"), card("treatments", "soins:vaccines")),
+        SearchEntry("suivi:timeline", "🕰️", "Ma période : tout sur une ligne", "Bilan", listOf("frise", "chronologie", "historique", "depuis quand", "avant après", "changement de traitement", "ligne de temps", "qu'est-ce qui a changé"), card("suivi", "suivi:timeline")),
+        SearchEntry("soins:vaccines", "💉", "Vaccins : mon calendrier", "Soins › Carnet de santé", listOf("vaccin", "vaccination", "rappel", "grippe", "covid", "tétanos", "dtp", "zona", "pneumocoque", "carnet de vaccination", "ror", "hpv"), card("treatments", "soins:vaccines")),
         SearchEntry("pharmacy", "🛒", "Liste pour la pharmacie", "Soins › Traitements", listOf("pharmacie", "racheter", "courses", "stock", "renouveler", "ordonnance"), go("pharmacy")),
         SearchEntry("checkups", "🗓️", "Suivi régulier", "Soins › Agenda", listOf("dentiste", "contrôle", "rappel annuel", "prise de sang annuelle", "gynécologue", "ophtalmo", "dermato", "tous les ans"), card("treatments", "soins:agenda")),
         SearchEntry("after_appointment", "📝", "Après le rendez-vous", "Soins › Agenda", listOf("compte rendu", "ce que le médecin a dit", "après la consultation", "notes de consultation"), card("treatments", "soins:agenda")),

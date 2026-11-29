@@ -89,14 +89,29 @@ private fun signedMinutes(m: Int) = when {
     else -> (if (m > 0) "+" else "−") + "${abs(m)} min"
 }
 
-/** The sub-tabs of the statistics: one subject each, so each page stays short and clear. */
+/** The sub-tabs of the statistics page of the Bilan: the overview and the treatments. Each other subject keeps its own numbers on its own page. */
 private enum class StatsTab(val emoji: String, val label: String) {
     OVERVIEW("📊", "Vue d'ensemble"),
     TREATMENTS("💊", "Traitements"),
-    SLEEP("🌙", "Sommeil"),
-    CYCLE("🩸", "Cycle"),
-    SYMPTOMS("🌡️", "Symptômes"),
-    WELLBEING("😊", "Bien-être"),
+}
+
+/** The numbers of one subject, shown on that subject's page ("Chiffres"): one number lives in one place. */
+@Composable
+fun SubjectStats(subject: String, state: AppState, now: LocalDateTime, onManageSymptoms: () -> Unit = {}) {
+    var period by rememberSaveable { mutableStateOf(Period.MONTH) }
+    val today = now.toLocalDate()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Cycles are long: the cycle page looks at the last cycles, not at a number of days.
+        if (subject != "cycle") PeriodSelector(Period.entries.map { it to it.label }, period, { period = it })
+        when (subject) {
+            "sleep" -> com.medipote.app.ui.sleep.SleepStatsTab(state, today, period.days, period.label)
+            "cycle" -> CycleTab(state, today)
+            "body" -> SymptomsTab(state, today, period, onManageSymptoms)
+            "habits" -> HabitsStats(state, today, period)
+            else -> MindStats(state, today, period)
+        }
+        Spacer(Modifier.height(8.dp))
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,8 +126,7 @@ fun StatsScreen(
 ) {
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var tab by rememberSaveable { mutableStateOf(StatsTab.OVERVIEW) }
-    val wellbeing = Wellbeing.enabled(state)
-    val tabs = StatsTab.entries.filter { (it != StatsTab.SYMPTOMS || wellbeing) && (it != StatsTab.CYCLE || CycleStats.enabled(state)) }
+    val tabs = StatsTab.entries.toList()
     val today = now.toLocalDate()
     val shown = if (tab in tabs) tab else StatsTab.OVERVIEW
 
@@ -135,16 +149,11 @@ fun StatsScreen(
                     FilterChip(selected = shown == t, onClick = { tab = t }, label = { Text("${t.emoji}  ${t.label}", maxLines = 1) })
                 }
             }
-            // Cycles are long: the cycle page looks at the last cycles, not at a number of days.
-            if (shown != StatsTab.CYCLE) PeriodSelector(Period.entries.map { it to it.label }, period, { period = it })
+            PeriodSelector(Period.entries.map { it to it.label }, period, { period = it })
 
             when (shown) {
                 StatsTab.OVERVIEW -> OverviewTab(state, now, period, onReport)
                 StatsTab.TREATMENTS -> TreatmentsTab(state, now, period, onOpenPrn)
-                StatsTab.SLEEP -> com.medipote.app.ui.sleep.SleepStatsTab(state, today, period.days, period.label)
-                StatsTab.CYCLE -> CycleTab(state, today)
-                StatsTab.SYMPTOMS -> SymptomsTab(state, today, period, onManageSymptoms)
-                StatsTab.WELLBEING -> WellbeingTab(state, today, period)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -545,18 +554,30 @@ private fun SymptomsTab(state: AppState, today: java.time.LocalDate, period: Per
     )
 }
 
-/** Mood, physical shape, water and the small victories of hard days. */
+/** Water: the one place where it is detailed. */
 @Composable
-private fun WellbeingTab(state: AppState, today: java.time.LocalDate, period: Period) {
+private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Period) {
     val report = remember(state, today, period) { Reports.adherence(state, LocalDateTime.of(today, java.time.LocalTime.of(23, 59)), period.days) }
-    var anything = false
-    if (report.waterDays > 0 || report.physicalAverage != null || report.mentalAverage != null) {
-        anything = true
-        StatCard("Bien-être et hydratation", subtitle = "Moyennes sur ${period.label}") {
+    if (report.waterDays > 0) {
+        StatCard("Hydratation", subtitle = "Moyennes sur ${period.label}") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MiniValue("Eau par jour", report.waterAverage?.let { com.medipote.app.domain.Water.format(it.toInt()) } ?: "—", Modifier.weight(1f))
-                MiniValue("Objectif atteint", if (report.waterDays == 0) "—" else "${report.waterGoalDays}/${report.waterDays} j", Modifier.weight(1f))
+                MiniValue("Objectif atteint", "${report.waterGoalDays}/${report.waterDays} j", Modifier.weight(1f))
             }
+        }
+    } else {
+        StatCard("Hydratation") { Text("Note ce que tu bois : la moyenne et l'objectif apparaîtront ici.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** Mood, physical shape and the small victories of hard days. */
+@Composable
+private fun MindStats(state: AppState, today: java.time.LocalDate, period: Period) {
+    val report = remember(state, today, period) { Reports.adherence(state, LocalDateTime.of(today, java.time.LocalTime.of(23, 59)), period.days) }
+    var anything = false
+    if (report.physicalAverage != null || report.mentalAverage != null) {
+        anything = true
+        StatCard("Moral et forme", subtitle = "Moyennes sur ${period.label}") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MiniValue("Forme physique", report.physicalAverage?.let { "${decimal(it)}/5" } ?: "—", Modifier.weight(1f))
                 MiniValue("Moral", report.mentalAverage?.let { "${decimal(it)}/5" } ?: "—", Modifier.weight(1f))
@@ -612,7 +633,7 @@ private fun WellbeingTab(state: AppState, today: java.time.LocalDate, period: Pe
     }
     val dayEffects = remember(state, today) { com.medipote.app.domain.DayFactors.shown(state, today, limit = 40).filter { !it.outcome.startsWith("symptom:") }.take(5) }
     if (anything) com.medipote.app.ui.wellbeing.DayEffectsCard(dayEffects, anyNoted = state.journal.any { it.mental != null || it.physical != null })
-    if (!anything) StatCard("Bien-être") { Text("Note ton humeur, ton eau ou ta forme : les statistiques apparaîtront ici.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    if (!anything) StatCard("Moral et forme") { Text("Note ton humeur ou ta forme : les statistiques apparaîtront ici.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** Mood per day (per week beyond 30 days): 0 when not noted. */

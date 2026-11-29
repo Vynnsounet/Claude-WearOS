@@ -1,7 +1,15 @@
 package com.medipote.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +68,16 @@ data class HubCard(
     val emoji: String,
     val label: String,
     val preview: String? = null,
+    /** A subject has sections (Noter, Chiffres, Aide…): chips under the bar, one content each. */
+    val sections: List<HubSection> = emptyList(),
     val onClick: (() -> Unit)? = null,
 )
+
+/**
+ * A section of a subject card. Its [key] is what the content is chosen by (and what an old shortcut or a search points to).
+ * With [onClick] the chip leads to another screen instead of switching the content.
+ */
+data class HubSection(val key: String, val emoji: String, val label: String, val onClick: (() -> Unit)? = null)
 
 /**
  * What a hub page needs to be a little personal: the cards pinned on home, what the person opens (to order
@@ -75,6 +91,9 @@ data class HubTools(
     val onTogglePin: (String) -> Unit = {},
     val onKeep: (String) -> Unit = {},
     val onPutAway: (String) -> Unit = {},
+    /** Where the person was in each tab ("card|section"), so a tab reopens there; and how to remember it. */
+    val remembered: Map<String, String> = emptyMap(),
+    val onRemember: (hub: String, place: String?) -> Unit = { _, _ -> },
 )
 
 /** A card as the "Mes cartes" page lists it. */
@@ -84,24 +103,23 @@ data class CardDef(val key: String, val emoji: String, val label: String)
 object HubCatalog {
     const val SOINS = "Soins"
     const val SUIVI = "Suivi"
-    const val MIEUX = "Mieux-être"
+    const val BILAN = "Bilan"
     const val MOI = "Moi"
 
     /** Every card of the app, whoever you are: what "ce qui compte pour toi" starts from. */
     val EVERYTHING: List<CardDef> = listOf(
         CardDef("soins:treatments", "💊", "Traitements"), CardDef("soins:pill", "🔁", "Pilule"), CardDef("soins:agenda", "📅", "Agenda"),
-        CardDef("soins:docs", "📂", "Carnet de santé"), CardDef("soins:vaccines", "💉", "Vaccins"),
-        CardDef("suivi:journal", "📖", "Journal"), CardDef("suivi:calendar", "🗓️", "Calendrier"), CardDef("suivi:labs", "🧪", "Analyses"), CardDef("suivi:timeline", "🕰️", "Ma période"), CardDef("suivi:checkup", "🔎", "Comprendre"), CardDef("suivi:sleep", "🌙", "Sommeil"), CardDef("suivi:measures", "🩺", "Mesures"),
-        CardDef("suivi:cycle", "🩸", "Cycle"), CardDef("suivi:symptoms", "🌡️", "Symptômes"),
-        CardDef("mieux:softday", "💛", "Journée douce"), CardDef("mieux:feel", "💭", "Ce que je ressens"),
-        CardDef("mieux:rituals", "✨", "Rituels du matin et du soir"), CardDef("mieux:me", "🌿", "Ce qui m'accompagne"),
-        CardDef("moi:stats", "📊", "Statistiques"), CardDef("moi:year", "📆", "Mon année"), CardDef("moi:shop", "🛍️", "Boutique"),
-        CardDef("moi:badges", "🏅", "Badges et défis"),
+        CardDef("soins:docs", "📂", "Carnet de santé"),
+        CardDef("suivi:sleep", "🌙", "Sommeil"), CardDef("suivi:body", "🌡️", "Corps"), CardDef("suivi:cycle", "🩸", "Cycle"),
+        CardDef("suivi:mind", "💛", "Esprit"), CardDef("suivi:habits", "🍃", "Habitudes"), CardDef("suivi:journal", "📖", "Journal"),
+        CardDef("moi:stats", "📊", "Statistiques"), CardDef("suivi:timeline", "🕰️", "Ma période"), CardDef("suivi:checkup", "🔎", "Comprendre"),
+        CardDef("moi:year", "📆", "Mon année"),
+        CardDef("moi:companion", "🐾", "Mon compagnon"),
     )
 
-    /** Hidden by the person, plus what sober mode puts away (the shop and the badges). */
+    /** Hidden by the person, plus what sober mode puts away (the companion's shop and badges). */
     fun hidden(settings: com.medipote.app.data.Settings): Set<String> =
-        if (settings.sober) settings.hiddenCards + setOf("moi:shop", "moi:badges") else settings.hiddenCards
+        if (settings.sober) settings.hiddenCards + setOf("moi:companion") else settings.hiddenCards
 
     /** The cards that make sense for this person, page by page. */
     fun cards(state: AppState): List<Pair<String, List<CardDef>>> {
@@ -113,30 +131,23 @@ object HubCatalog {
                 CardDef("soins:pill", "🔁", "Pilule").takeIf { menstruating || hasPill },
                 CardDef("soins:agenda", "📅", "Agenda"),
                 CardDef("soins:docs", "📂", "Carnet de santé"),
-                CardDef("soins:vaccines", "💉", "Vaccins"),
             ),
             SUIVI to listOfNotNull(
+                CardDef("suivi:sleep", "🌙", "Sommeil"),
+                CardDef("suivi:body", "🌡️", "Corps"),
+                CardDef("suivi:cycle", "🩸", "Cycle").takeIf { menstruating },
+                CardDef("suivi:mind", "💛", "Esprit"),
+                CardDef("suivi:habits", "🍃", "Habitudes"),
                 CardDef("suivi:journal", "📖", "Journal"),
-                CardDef("suivi:calendar", "🗓️", "Calendrier"),
-                CardDef("suivi:labs", "🧪", "Analyses"),
+            ),
+            BILAN to listOf(
+                CardDef("moi:stats", "📊", "Statistiques"),
                 CardDef("suivi:timeline", "🕰️", "Ma période"),
                 CardDef("suivi:checkup", "🔎", "Comprendre"),
-                CardDef("suivi:sleep", "🌙", "Sommeil"),
-                CardDef("suivi:measures", "🩺", "Mesures").takeIf { state.settings.measures.isNotEmpty() },
-                CardDef("suivi:cycle", "🩸", "Cycle").takeIf { menstruating },
-                CardDef("suivi:symptoms", "🌡️", "Symptômes").takeIf { Wellbeing.enabled(state) },
-            ),
-            MIEUX to listOfNotNull(
-                CardDef("mieux:softday", "💛", "Journée douce").takeIf { Wellbeing.enabled(state) },
-                CardDef("mieux:feel", "💭", "Ce que je ressens"),
-                CardDef("mieux:rituals", "✨", "Rituels du matin et du soir"),
-                CardDef("mieux:me", "🌿", "Ce qui m'accompagne"),
+                CardDef("moi:year", "📆", "Mon année"),
             ),
             MOI to listOf(
-                CardDef("moi:stats", "📊", "Statistiques"),
-                CardDef("moi:year", "📆", "Mon année"),
-                CardDef("moi:shop", "🛍️", "Boutique"),
-                CardDef("moi:badges", "🏅", "Badges et défis"),
+                CardDef("moi:companion", "🐾", "Mon compagnon"),
             ),
         )
     }
@@ -211,6 +222,22 @@ object HubPreviews {
         return if (n == 0) "Des petites missions et des tâches en petites étapes" else "$n petite${if (n > 1) "s" else ""} victoire${if (n > 1) "s" else ""} aujourd'hui"
     }
 
+    fun body(state: AppState, now: LocalDateTime): String {
+        val notes = Wellbeing.notesOn(state, now.toLocalDate())
+        if (notes.isNotEmpty()) return notes.take(2).joinToString(" · ") { "${Wellbeing.name(it.symptom).lowercase()} ${it.intensity}/5" }
+        return if (state.settings.measures.isNotEmpty()) "Symptômes, douleur, " + measures(state) else "Symptômes, douleur, mesures"
+    }
+
+    fun mind(state: AppState, now: LocalDateTime): String =
+        if (Wellbeing.enabled(state)) softDay(state, now) else "Ce que je ressens, journée douce, rituels, soutien"
+
+    fun habits(state: AppState, now: LocalDateTime): String {
+        val water = state.settings.water
+        val entry = com.medipote.app.domain.Water.normalized(state.entryFor(now.toLocalDate()), water)
+        val ml = com.medipote.app.domain.Water.ml(entry, water)
+        return if (ml == 0) "Eau, et plus tard le reste" else "Eau : ${com.medipote.app.domain.Water.format(ml)} aujourd'hui"
+    }
+
     fun me(state: AppState): String {
         val w = state.settings.wellbeing
         return if (w.enabled && w.conditions.isNotEmpty()) w.conditions.joinToString(", ") { it.name }
@@ -237,6 +264,8 @@ fun CardHub(
     onSupport: (() -> Unit)? = null,
     /** The card opened at once (from the search). It opens even if the person hid it. */
     initialOpen: String? = null,
+    /** The section of that card opened at once (an old shortcut to a thing that is now a section). */
+    initialSection: String? = null,
     tools: HubTools = HubTools(),
     content: @Composable (String) -> Unit,
 ) {
@@ -244,9 +273,19 @@ fun CardHub(
     val order = com.medipote.app.domain.CardUse.ordered(tools.usage, listed.map { it.key }, tools.byUse)
     val shown = order.mapNotNull { key -> listed.firstOrNull { it.key == key } }
     val suggestion = com.medipote.app.domain.CardUse.suggestion(tools.usage, listed.map { it.key })?.let { key -> cards.firstOrNull { it.key == key } }
-    var open by rememberSaveable { mutableStateOf(initialOpen) }
+    // A tab reopens where the person was (unless a link or a search brought them somewhere precise).
+    val before = if (initialOpen == null) tools.remembered[title]?.split('|') else null
+    var open by rememberSaveable { mutableStateOf(initialOpen ?: before?.getOrNull(0)?.takeIf { it.isNotEmpty() }) }
+    var section by rememberSaveable(open) {
+        mutableStateOf(if (open == initialOpen) initialSection else before?.getOrNull(1)?.takeIf { it.isNotEmpty() && open == before.getOrNull(0) })
+    }
     androidx.compose.runtime.LaunchedEffect(initialOpen) { initialOpen?.let(tools.onOpened) }
     val current = cards.firstOrNull { it.key == open && it.onClick == null && (it.key !in hidden || it.key == initialOpen) }
+    val sections = current?.sections.orEmpty()
+    val activeSection = sections.firstOrNull { it.key == section && it.onClick == null } ?: sections.firstOrNull { it.onClick == null }
+    androidx.compose.runtime.LaunchedEffect(current?.key, activeSection?.key) {
+        tools.onRemember(title, current?.let { it.key + "|" + (activeSection?.key ?: "") })
+    }
     BackHandler(enabled = current != null) { open = null }
     Scaffold(
         topBar = {
@@ -273,7 +312,26 @@ fun CardHub(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             if (current != null) {
-                content(current.key)
+                val accent = Color(com.medipote.app.domain.Subjects.color(current.key))
+                Column(Modifier.fillMaxSize()) {
+                    // The subject's colour, the same everywhere it shows.
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(accent))
+                    if (sections.size > 1) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            sections.forEach { sec ->
+                                FilterChip(
+                                    selected = sec.onClick == null && sec.key == activeSection?.key,
+                                    onClick = { sec.onClick?.invoke() ?: run { section = sec.key } },
+                                    label = { Text("${sec.emoji}  ${sec.label}", maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { content(activeSection?.key ?: current.key) }
+                }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -323,7 +381,10 @@ private fun CardRow(card: HubCard, pinned: Boolean, onPin: () -> Unit, onClick: 
                 .semantics { customActions = listOf(CustomAccessibilityAction(pinLabel) { onPin(); true }) },
         ) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(card.emoji, style = MaterialTheme.typography.headlineMedium)
+                val accent = Color(com.medipote.app.domain.Subjects.color(card.key))
+                Box(Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Text(card.emoji, style = MaterialTheme.typography.headlineSmall)
+                }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(card.label, style = MaterialTheme.typography.titleMedium)
@@ -371,11 +432,14 @@ enum class Interest(val emoji: String, val label: String) {
     ;
 
     companion object {
-        private val ALWAYS = setOf("soins:treatments", "soins:agenda", "suivi:journal", "suivi:calendar", "suivi:checkup", "suivi:timeline", "moi:stats", "moi:year", "moi:shop", "moi:badges")
+        private val ALWAYS = setOf(
+            "soins:treatments", "soins:agenda", "suivi:journal", "suivi:habits", "suivi:checkup", "suivi:timeline", "moi:stats", "moi:year",
+            "moi:companion",
+        )
         private val COVERS = mapOf(
-            TREATMENTS to setOf("soins:pill", "soins:docs", "soins:vaccines", "suivi:measures", "suivi:labs"),
+            TREATMENTS to setOf("soins:pill", "soins:docs", "suivi:body"),
             CYCLE to setOf("suivi:cycle", "soins:pill"),
-            MENTAL to setOf("mieux:softday", "mieux:feel", "mieux:rituals", "mieux:me", "suivi:symptoms"),
+            MENTAL to setOf("suivi:mind", "suivi:body"),
             SLEEP to setOf("suivi:sleep"),
         )
 

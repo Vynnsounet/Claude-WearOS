@@ -518,6 +518,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A card of a hub page was opened: counted on the phone, to order the cards and suggest tidying. */
+    /** Where the person was in each tab ("card|section"): a tab reopens there during the session. */
+    val places = mutableMapOf<String, String>()
+
+    fun rememberPlace(hub: String, place: String?) {
+        if (place == null) places.remove(hub) else places[hub] = place
+    }
+
     fun cardOpened(key: String) {
         val today = repo.now().toLocalDate()
         repo.update { s -> s.copy(settings = s.settings.copy(usage = com.medipote.app.domain.CardUse.record(s.settings.usage, key, today))) }

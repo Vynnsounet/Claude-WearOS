@@ -20,9 +20,9 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.rounded.Face
-import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.unit.dp
@@ -128,7 +128,7 @@ private val TABS = listOf(
     Tab("home", "Accueil", Icons.Outlined.Home, Icons.Rounded.Home),
     Tab("treatments", "Soins", Icons.Outlined.Medication, Icons.Rounded.Medication),
     Tab("suivi", "Suivi", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
-    Tab("mieux", "Mieux-être", Icons.Outlined.SelfImprovement, Icons.Rounded.SelfImprovement),
+    Tab("bilan", "Bilan", Icons.Outlined.Insights, Icons.Rounded.Insights),
     Tab("moi", "Moi", Icons.Outlined.Face, Icons.Rounded.Face),
 )
 
@@ -273,6 +273,7 @@ fun MediPoteApp(vm: AppViewModel) {
             usage = state.settings.usage, byUse = state.settings.cardsByUse, pins = state.settings.pins,
             onOpened = vm::cardOpened, onTogglePin = vm::togglePin, onKeep = vm::keepCard,
             onPutAway = { key -> vm.setCardHidden(key, true); vm.message("Rangé : tu la retrouves avec la loupe") },
+            remembered = vm.places, onRemember = vm::rememberPlace,
         )
         // A search result and a pinned shortcut lead to the same place: one way to open anything.
         val openEntry: (com.medipote.app.domain.SearchEntry) -> Unit = { entry ->
@@ -300,6 +301,167 @@ fun MediPoteApp(vm: AppViewModel) {
         val wakeNap: () -> Unit = {
             val r = vm.stopNap()
             if (r is com.medipote.app.domain.NapStop.TooLong) nav.navigate("nap_log?start=${Uri.encode(r.start.toString())}&minutes=60")
+        }
+
+        val wellbeingOn = com.medipote.app.domain.Wellbeing.enabled(state)
+        // Every screen a card or a section can show, by its stable key (old keys included): one place to read.
+        val screenFor: @Composable (String) -> Unit = { key ->
+            when (key) {
+                "soins:treatments" -> TreatmentsScreen(
+                    state.treatments, today,
+                    onAdd = { nav.navigate("search") },
+                    onEdit = { nav.navigate(if (it.pill != null) "pill_setup" else "editor?treatment=${it.id}") },
+                    embedded = true,
+                    onRefill = { vm.refill(it.id) },
+                    lastIntakes = lastIntakes,
+                    now = now,
+                    onLogPrn = { nav.navigate("prn_log/${it.id}") },
+                    onPrnStats = { nav.navigate("prn_stats/${it.id}") },
+                    onPharmacy = { nav.navigate("pharmacy") }.takeIf { com.medipote.app.domain.Pharmacy.list(state, today).isNotEmpty() },
+                )
+                "soins:pill" -> PillScreen(
+                    state, now,
+                    onSetup = { nav.navigate("pill_setup") },
+                    onTake = vm::give,
+                    onNewPack = { date -> state.treatments.firstOrNull { it.pill != null }?.let { vm.startNewPillPack(it.id, date) } },
+                    onTakeEarly = vm::giveEarly,
+                )
+                "soins:agenda" -> AgendaScreen(
+                    state.appointments, now,
+                    onNew = { date -> nav.navigate("appointment?date=${date ?: today}") },
+                    onOpen = { nav.navigate("appointment?id=${it.id}") },
+                    checkups = state.checkups,
+                    onCheckupDone = vm::checkupDone, onCheckupSave = vm::saveCheckup,
+                    onCheckupAdd = vm::addCheckup, onCheckupDelete = vm::deleteCheckup,
+                )
+                "soins:vaccines" -> com.medipote.app.ui.vaccines.VaccinesScreen(
+                    state, today,
+                    onAdd = vm::addVaccination,
+                    onRemove = vm::removeVaccination,
+                    onProfile = vm::setVaccineProfile,
+                    onReminders = vm::setVaccineReminders,
+                )
+                "suivi:labs" -> com.medipote.app.ui.labs.LabsScreen(
+                    state,
+                    onOpen = { nav.navigate("lab/${Uri.encode(it)}") },
+                    onAdd = { nav.navigate("lab_edit") },
+                )
+                "soins:docs" -> DocumentsScreen(
+                    state.documents,
+                    onTakePhoto = {
+                        val file = DocumentStore.newPhotoFile(context)
+                        pendingPhoto = file.name
+                        takePicture.launch(DocumentStore.uriFor(context, file))
+                    },
+                    onImport = { importFile.launch(arrayOf("application/pdf", "image/*")) },
+                    onOpen = { nav.navigate("document/${it.id}") },
+                )
+                "suivi:journal" -> JournalScreen(
+                    state.journal, today,
+                    onOpenDay = { nav.navigate("day/$it") },
+                    onOpenMyDay = { nav.navigate("myday/$it") },
+                )
+                "suivi:calendar" -> com.medipote.app.ui.journal.MonthScreen(state, today, onOpenDay = { nav.navigate("myday/$it") })
+                "suivi:timeline" -> com.medipote.app.ui.timeline.TimelineScreen(
+                    state, today,
+                    onOpenLab = { nav.navigate("lab/${Uri.encode(it)}") },
+                    onOpenTreatment = { nav.navigate(if (state.treatments.firstOrNull { t -> t.id == it }?.pill != null) "pill_setup" else "editor?treatment=$it") },
+                )
+                "suivi:checkup" -> com.medipote.app.ui.understand.CheckupScreen(
+                    state, today,
+                    onCall = { com.medipote.app.ui.support.dial(context, it) },
+                    onBook = { nav.navigate("appointment?date=$today") },
+                    onPrepare = nextAppointment?.let { a -> { nav.navigate("appointment_prep/${a.id}") } },
+                    onDismiss = vm::dismissCheck,
+                    onOpenSymptom = { nav.navigate("symptom/${Uri.encode(it)}") },
+                    onBack = {}, embedded = true,
+                )
+                "suivi:measures" -> com.medipote.app.ui.measures.MeasuresScreen(
+                    state, now,
+                    onAdd = { nav.navigate("measure_log/${it.name}") },
+                    onOpen = { nav.navigate("measure/${it.name}") },
+                    onSettings = openSettings,
+                )
+                "suivi:sleep" -> SleepScreen(
+                    state, now,
+                    onLog = { nav.navigate(if (state.sleep.any { it.date == today }) "sleep_log?new=true" else "sleep_log") },
+                    onOpen = { nav.navigate("sleep_log?date=${it.date}") },
+                    onNapStart = vm::startNap,
+                    onNapWake = wakeNap,
+                    onNapCancel = vm::cancelNap,
+                    onNapLog = { nav.navigate("nap_log") },
+                    onOpenNap = { nav.navigate("nap_log?id=${it.id}") },
+                    onNightHelp = { nav.navigate("sleep_help") },
+                    onBlankNight = vm::saveBlankNight,
+                    onEvening = vm::setEvening,
+                    onSleepSettings = { t -> vm.updateSettings { it.copy(sleep = t(it.sleep)) } },
+                )
+                "stats:sleep" -> com.medipote.app.ui.stats.SubjectStats("sleep", state, now)
+                "help:sleep" -> com.medipote.app.ui.subjects.SleepHelpLink { nav.navigate("sleep_help") }
+                "suivi:symptoms" -> if (wellbeingOn) com.medipote.app.ui.wellbeing.SymptomsScreen(
+                    state, now,
+                    onSet = vm::setSymptom,
+                    onAdvice = { nav.navigate("symptom/${Uri.encode(it)}") },
+                    onManage = { nav.navigate("wellbeing_me") },
+                    onSoftDay = { nav.navigate("softday") },
+                    onZones = vm::setSymptomZones,
+                ) else com.medipote.app.ui.subjects.WellbeingInvite { nav.navigate("wellbeing_me") }
+                "stats:body" -> com.medipote.app.ui.stats.SubjectStats("body", state, now, onManageSymptoms = { nav.navigate("wellbeing_me") })
+                "suivi:cycle" -> {
+                    // During the period, protection and medication come first; the rest of the month, after the cycle.
+                    val periodCards: @Composable () -> Unit = {
+                        com.medipote.app.ui.cycle.PeriodCareCard(
+                            state, now,
+                            onStart = vm::startProduct, onChanged = vm::productChanged, onRemoved = vm::productRemoved,
+                            onSetReminder = vm::setProductReminder,
+                        )
+                        val periodLog = { id: String ->
+                            nav.navigate("prn_log/$id?reason=${Uri.encode(com.medipote.app.domain.PeriodCare.REASON)}&context=${Uri.encode(com.medipote.app.domain.PeriodCare.CONTEXT)}")
+                        }
+                        com.medipote.app.ui.cycle.PeriodMedsCard(
+                            state, now,
+                            onLog = periodLog,
+                            onAddCommon = { drugId -> vm.addPeriodMedication(drugId)?.let(periodLog) },
+                            onAddCustom = { name, strength, drugId -> vm.addCustomPeriodMedication(name, strength, drugId) },
+                            onSetListed = vm::setPeriodMed,
+                        )
+                    }
+                    val inPeriod = com.medipote.app.domain.PeriodCare.inPeriod(state, today)
+                    CycleScreen(
+                        state.profile?.cycle, state.journal, today, vm::logPeriod, vm::updateCycle,
+                        onOpenDay = { nav.navigate("day/$it") }, embedded = true,
+                        header = { if (inPeriod) periodCards() },
+                        footer = {
+                            if (!inPeriod) periodCards()
+                            com.medipote.app.ui.understand.AdviceCard("🌸  Pour ton cycle, en ce moment", com.medipote.app.domain.Understand.cycleAdvice(state, today))
+                        },
+                    )
+                }
+                "stats:cycle" -> com.medipote.app.ui.stats.SubjectStats("cycle", state, now)
+                "mieux:softday" -> if (wellbeingOn) com.medipote.app.ui.wellbeing.SoftDayScreen(
+                    state, now,
+                    onEnergy = vm::setEnergy,
+                    onDo = vm::doMission,
+                    onNewTask = { nav.navigate("task_new") },
+                    onOpenTask = { nav.navigate("task/$it") },
+                    onSupport = { nav.navigate("support") },
+                    onMine = { nav.navigate("wellbeing_me") },
+                ) else com.medipote.app.ui.subjects.WellbeingInvite { nav.navigate("wellbeing_me") }
+                "mind:feel" -> com.medipote.app.ui.subjects.MindLinks(
+                    onFeel = { nav.navigate("support_feel") },
+                    onRituals = { nav.navigate("ritual/${(com.medipote.app.domain.Rituals.current(now) ?: com.medipote.app.domain.RitualKind.MORNING).name}") },
+                    onMine = { nav.navigate("wellbeing_me") },
+                    onSupport = { nav.navigate("support") },
+                    mineSubtitle = HubPreviews.me(state),
+                )
+                "stats:mind" -> com.medipote.app.ui.stats.SubjectStats("mind", state, now)
+                "habits:water" -> com.medipote.app.ui.subjects.WaterPanel(state, now, vm::addDrink, vm::removeDrink)
+                "stats:habits" -> com.medipote.app.ui.stats.SubjectStats("habits", state, now)
+                "moi:stats" -> StatsScreen(state, now, embedded = true, onOpenPrn = { nav.navigate("prn_stats/$it") }, onReport = { nav.navigate("report") }, onManageSymptoms = { nav.navigate("wellbeing_me") })
+                "moi:year" -> com.medipote.app.ui.motivation.YearScreen(state, now, onOpenDay = { nav.navigate("myday/$it") }, onBack = {}, embedded = true)
+                "moi:shop" -> ShopScreen(state.game, vm::buy, vm::equip, embedded = true)
+                else -> com.medipote.app.ui.motivation.BadgesScreen(state, today, onBack = {}, embedded = true)
+            }
         }
 
         Scaffold(
@@ -441,236 +603,100 @@ fun MediPoteApp(vm: AppViewModel) {
                         ),
                     )
                 }
-                composable(
-                    "treatments?card={card}",
-                    arguments = listOf(navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                ) { cardEntry ->
-                    // Soins: everything about care, medication first.
-                    val cards = listOfNotNull(
-                        HubCard("soins:treatments", "💊", "Traitements", HubPreviews.treatments(state, now)),
-                        HubCard("soins:pill", "🔁", "Pilule", "Plaquette, pauses et rappels").takeIf { menstruating || hasPill },
-                        HubCard("soins:agenda", "📅", "Agenda", HubPreviews.agenda(state, now)),
-                        HubCard("soins:docs", "📂", "Carnet de santé", HubPreviews.documents(state)),
-                        HubCard("soins:vaccines", "💉", "Vaccins", HubPreviews.vaccines(state, today)),
-                    )
-                    CardHub("Soins", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = cardEntry.arguments?.getString("card"), tools = hubTools) { key ->
-                        when (key) {
-                            "soins:treatments" -> TreatmentsScreen(
-                                state.treatments, today,
-                                onAdd = { nav.navigate("search") },
-                                onEdit = { nav.navigate(if (it.pill != null) "pill_setup" else "editor?treatment=${it.id}") },
-                                embedded = true,
-                                onRefill = { vm.refill(it.id) },
-                                lastIntakes = lastIntakes,
-                                now = now,
-                                onLogPrn = { nav.navigate("prn_log/${it.id}") },
-                                onPrnStats = { nav.navigate("prn_stats/${it.id}") },
-                                onPharmacy = { nav.navigate("pharmacy") }.takeIf { com.medipote.app.domain.Pharmacy.list(state, today).isNotEmpty() },
-                            )
-                            "soins:pill" -> PillScreen(
-                                state, now,
-                                onSetup = { nav.navigate("pill_setup") },
-                                onTake = vm::give,
-                                onNewPack = { date -> state.treatments.firstOrNull { it.pill != null }?.let { vm.startNewPillPack(it.id, date) } },
-                                onTakeEarly = vm::giveEarly,
-                            )
-                            "soins:agenda" -> AgendaScreen(
-                                state.appointments, now,
-                                onNew = { date -> nav.navigate("appointment?date=${date ?: today}") },
-                                onOpen = { nav.navigate("appointment?id=${it.id}") },
-                                checkups = state.checkups,
-                                onCheckupDone = vm::checkupDone, onCheckupSave = vm::saveCheckup,
-                                onCheckupAdd = vm::addCheckup, onCheckupDelete = vm::deleteCheckup,
-                            )
-                            "soins:vaccines" -> com.medipote.app.ui.vaccines.VaccinesScreen(
-                                state, today,
-                                onAdd = vm::addVaccination,
-                                onRemove = vm::removeVaccination,
-                                onProfile = vm::setVaccineProfile,
-                                onReminders = vm::setVaccineReminders,
-                            )
-                            else -> DocumentsScreen(
-                                state.documents,
-                                onTakePhoto = {
-                                    val file = DocumentStore.newPhotoFile(context)
-                                    pendingPhoto = file.name
-                                    takePicture.launch(DocumentStore.uriFor(context, file))
-                                },
-                                onImport = { importFile.launch(arrayOf("application/pdf", "image/*")) },
-                                onOpen = { nav.navigate("document/${it.id}") },
-                            )
-                        }
-                    }
+                // ── The four tabs. Each is a page of cards; a card is a subject (Sommeil, Corps…) with its sections. ──
+                composable("mieux?card={card}", arguments = listOf(navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
+                    // Mieux-être moved into Suivi › Esprit: an old link still leads there.
+                    val t = com.medipote.app.domain.Subjects.resolve(e.arguments?.getString("card") ?: "suivi:mind")
+                    LaunchedEffect(t) { nav.navigate(t.route) { popUpTo("home") } }
                 }
-                composable(
-                    "suivi?card={card}",
-                    arguments = listOf(navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                ) { cardEntry ->
-                    // Suivi: what's noted day after day.
-                    val cards = listOfNotNull(
-                        HubCard("suivi:journal", "📖", "Journal", HubPreviews.journal(state, now)),
-                        HubCard("suivi:calendar", "🗓️", "Calendrier", "Tes prises, ton humeur et tes symptômes, mois par mois"),
-                        HubCard("suivi:labs", "🧪", "Analyses", HubPreviews.labs(state)),
-                        HubCard("suivi:timeline", "🕰️", "Ma période", HubPreviews.timeline(state, today)),
-                        HubCard("suivi:checkup", "🔎", "Comprendre", HubPreviews.checkup(state, today)),
-                        HubCard("suivi:sleep", "🌙", "Sommeil", HubPreviews.sleep(state, now)),
-                        HubCard("suivi:measures", "🩺", "Mesures", HubPreviews.measures(state)).takeIf { state.settings.measures.isNotEmpty() },
-                        HubCard("suivi:cycle", "🩸", "Cycle", "Règles, cycle et protections").takeIf { menstruating },
-                        HubCard("suivi:symptoms", "🌡️", "Symptômes", HubPreviews.symptoms(state, now)).takeIf { com.medipote.app.domain.Wellbeing.enabled(state) },
-                    )
-                    CardHub("Suivi", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = cardEntry.arguments?.getString("card"), tools = hubTools) { key ->
-                        when (key) {
-                            "suivi:journal" -> JournalScreen(
-                                state.journal, today,
-                                onOpenDay = { nav.navigate("day/$it") },
-                                onOpenMyDay = { nav.navigate("myday/$it") },
-                            )
-                            "suivi:calendar" -> com.medipote.app.ui.journal.MonthScreen(state, today, onOpenDay = { nav.navigate("myday/$it") })
-                            "suivi:labs" -> com.medipote.app.ui.labs.LabsScreen(
-                                state,
-                                onOpen = { nav.navigate("lab/${Uri.encode(it)}") },
-                                onAdd = { nav.navigate("lab_edit") },
-                            )
-                            "suivi:timeline" -> com.medipote.app.ui.timeline.TimelineScreen(
-                                state, today,
-                                onOpenLab = { nav.navigate("lab/${Uri.encode(it)}") },
-                                onOpenTreatment = { nav.navigate(if (state.treatments.firstOrNull { t -> t.id == it }?.pill != null) "pill_setup" else "editor?treatment=$it") },
-                            )
-                            "suivi:checkup" -> com.medipote.app.ui.understand.CheckupScreen(
-                                state, today,
-                                onCall = { com.medipote.app.ui.support.dial(context, it) },
-                                onBook = { nav.navigate("appointment?date=$today") },
-                                onPrepare = nextAppointment?.let { a -> { nav.navigate("appointment_prep/${a.id}") } },
-                                onDismiss = vm::dismissCheck,
-                                onOpenSymptom = { nav.navigate("symptom/${Uri.encode(it)}") },
-                                onBack = {}, embedded = true,
-                            )
-                            "suivi:measures" -> com.medipote.app.ui.measures.MeasuresScreen(
-                                state, now,
-                                onAdd = { nav.navigate("measure_log/${it.name}") },
-                                onOpen = { nav.navigate("measure/${it.name}") },
-                                onSettings = openSettings,
-                            )
-                            "suivi:sleep" -> SleepScreen(
-                                state, now,
-                                onLog = { nav.navigate(if (state.sleep.any { it.date == today }) "sleep_log?new=true" else "sleep_log") },
-                                onOpen = { nav.navigate("sleep_log?date=${it.date}") },
-                                onNapStart = vm::startNap,
-                                onNapWake = wakeNap,
-                                onNapCancel = vm::cancelNap,
-                                onNapLog = { nav.navigate("nap_log") },
-                                onOpenNap = { nav.navigate("nap_log?id=${it.id}") },
-                                onNightHelp = { nav.navigate("sleep_help") },
-                                onBlankNight = vm::saveBlankNight,
-                                onEvening = vm::setEvening,
-                                onSleepSettings = { t -> vm.updateSettings { it.copy(sleep = t(it.sleep)) } },
-                            )
-                            "suivi:symptoms" -> com.medipote.app.ui.wellbeing.SymptomsScreen(
-                                state, now,
-                                onSet = vm::setSymptom,
-                                onAdvice = { nav.navigate("symptom/${Uri.encode(it)}") },
-                                onManage = { nav.navigate("wellbeing_me") },
-                                onSoftDay = { nav.navigate("softday") },
-                                onZones = vm::setSymptomZones,
-                            )
-                            else -> {
-                                // During the period, protection and medication come first; the rest of the month, after the cycle.
-                                val periodCards: @Composable () -> Unit = {
-                                    com.medipote.app.ui.cycle.PeriodCareCard(
-                                        state, now,
-                                        onStart = vm::startProduct, onChanged = vm::productChanged, onRemoved = vm::productRemoved,
-                                        onSetReminder = vm::setProductReminder,
-                                    )
-                                    val periodLog = { id: String ->
-                                        nav.navigate("prn_log/$id?reason=${Uri.encode(com.medipote.app.domain.PeriodCare.REASON)}&context=${Uri.encode(com.medipote.app.domain.PeriodCare.CONTEXT)}")
-                                    }
-                                    com.medipote.app.ui.cycle.PeriodMedsCard(
-                                        state, now,
-                                        onLog = periodLog,
-                                        onAddCommon = { drugId -> vm.addPeriodMedication(drugId)?.let(periodLog) },
-                                        onAddCustom = { name, strength, drugId -> vm.addCustomPeriodMedication(name, strength, drugId) },
-                                        onSetListed = vm::setPeriodMed,
-                                    )
-                                }
-                                val inPeriod = com.medipote.app.domain.PeriodCare.inPeriod(state, today)
-                                CycleScreen(
-                                    state.profile?.cycle, state.journal, today, vm::logPeriod, vm::updateCycle,
-                                    onOpenDay = { nav.navigate("day/$it") }, embedded = true,
-                                    header = { if (inPeriod) periodCards() },
-                                    footer = {
-                                        if (!inPeriod) periodCards()
-                                        com.medipote.app.ui.understand.AdviceCard("🌸  Pour ton cycle, en ce moment", com.medipote.app.domain.Understand.cycleAdvice(state, today))
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-                composable(
-                    "mieux?card={card}",
-                    arguments = listOf(navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                ) { cardEntry ->
-                    // Mieux-être: body and mind together, what helps on a hard day.
-                    val wellbeing = com.medipote.app.domain.Wellbeing.enabled(state)
-                    val cards = listOfNotNull(
-                        HubCard("mieux:softday", "💛", "Journée douce", HubPreviews.softDay(state, now)).takeIf { wellbeing },
-                        HubCard("mieux:feel", "💭", "Ce que je ressens", "Anxiété, angoisse, moral bas : ce qui peut aider") { nav.navigate("support_feel") },
-                        HubCard("mieux:rituals", "✨", "Rituels du matin et du soir", "Deux petits moments pour commencer et finir la journée") {
-                            nav.navigate("ritual/${(com.medipote.app.domain.Rituals.current(now) ?: com.medipote.app.domain.RitualKind.MORNING).name}")
-                        },
-                        HubCard("mieux:me", "🌿", "Ce qui m'accompagne", HubPreviews.me(state)) { nav.navigate("wellbeing_me") },
-                    )
-                    CardHub(
-                        "Mieux-être", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") },
-                        onSearch = openSearch, onSupport = openSupport, initialOpen = cardEntry.arguments?.getString("card"), tools = hubTools,
-                        intro = if (wellbeing) null else {
-                            {
-                                androidx.compose.material3.Surface(
-                                    onClick = { nav.navigate("wellbeing_me") },
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    shape = MaterialTheme.shapes.large,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                                        Text("💛  Pour les jours où ça pèse", style = MaterialTheme.typography.titleMedium)
-                                        Text(
-                                            "Ajoute ce que tu vis : tu auras le suivi de tes symptômes, des petites missions et des conseils adaptés à toi.",
-                                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    ) { key ->
-                        com.medipote.app.ui.wellbeing.SoftDayScreen(
-                            state, now,
-                            onEnergy = vm::setEnergy,
-                            onDo = vm::doMission,
-                            onNewTask = { nav.navigate("task_new") },
-                            onOpenTask = { nav.navigate("task/$it") },
-                            onSupport = { nav.navigate("support") },
-                            onMine = { nav.navigate("wellbeing_me") },
+                composable("treatments?card={card}&section={section}", arguments = hubArgs) { entry ->
+                    HubArgs(nav, com.medipote.app.domain.Subjects.SOINS, entry) { card, section ->
+                        // Soins: everything about care, medication first.
+                        val cards = listOfNotNull(
+                            HubCard("soins:treatments", "💊", "Traitements", HubPreviews.treatments(state, now)),
+                            HubCard("soins:pill", "🔁", "Pilule", "Plaquette, pauses et rappels").takeIf { menstruating || hasPill },
+                            HubCard("soins:agenda", "📅", "Agenda", HubPreviews.agenda(state, now)),
+                            HubCard(
+                                "soins:docs", "📂", "Carnet de santé", HubPreviews.documents(state) + " · vaccins, analyses",
+                                sections = listOf(
+                                    HubSection("soins:docs", "📂", "Documents"),
+                                    HubSection("soins:vaccines", "💉", "Vaccins"),
+                                    HubSection("suivi:labs", "🧪", "Analyses"),
+                                    HubSection("link:emergency", "🚑", "Fiche d'urgence") { nav.navigate("emergency") },
+                                    HubSection("link:report", "📄", "Rapport médecin") { nav.navigate("report") },
+                                ),
+                            ),
                         )
+                        CardHub("Soins", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = card, initialSection = section, tools = hubTools) { key -> screenFor(key) }
                     }
                 }
-                composable(
-                    "moi?card={card}",
-                    arguments = listOf(navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                ) { cardEntry ->
-                    // Moi: looking back, and the companion's side.
-                    val cards = listOf(
-                        HubCard("moi:stats", "📊", "Statistiques", "${state.game.streak} jour${if (state.game.streak > 1) "s" else ""} de suite · prises, nuits, humeur"),
-                        HubCard("moi:year", "📆", "Mon année", "Ton année en couleurs"),
-                        HubCard("moi:shop", "🛍️", "Boutique", "${state.game.points} pts à dépenser pour $pet"),
-                        HubCard("moi:badges", "🏅", "Badges et défis", "${state.game.badges.size} badge${if (state.game.badges.size > 1) "s" else ""} gagné${if (state.game.badges.size > 1) "s" else ""}"),
-                    )
-                    CardHub("Moi", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = cardEntry.arguments?.getString("card"), tools = hubTools) { key ->
-                        when (key) {
-                            "moi:stats" -> StatsScreen(state, now, embedded = true, onOpenPrn = { nav.navigate("prn_stats/$it") }, onReport = { nav.navigate("report") }, onManageSymptoms = { nav.navigate("wellbeing_me") })
-                            "moi:year" -> com.medipote.app.ui.motivation.YearScreen(state, now, onOpenDay = { nav.navigate("myday/$it") }, onBack = {}, embedded = true)
-                            "moi:shop" -> ShopScreen(state.game, vm::buy, vm::equip, embedded = true)
-                            else -> com.medipote.app.ui.motivation.BadgesScreen(state, today, onBack = {}, embedded = true)
-                        }
+                composable("suivi?card={card}&section={section}", arguments = hubArgs) { entry ->
+                    HubArgs(nav, com.medipote.app.domain.Subjects.SUIVI, entry) { card, section ->
+                        // Suivi: what's noted day after day, one subject at a time.
+                        val sleepSections = listOf(
+                            HubSection("suivi:sleep", "✍️", "Noter"),
+                            HubSection("stats:sleep", "📊", "Mes chiffres"),
+                            HubSection("help:sleep", "💡", "Aide"),
+                        )
+                        val bodySections = listOf(
+                            HubSection("suivi:symptoms", "🌡️", "Symptômes"),
+                            HubSection("suivi:measures", "🩺", "Mesures"),
+                            HubSection("stats:body", "📊", "Mes chiffres"),
+                        )
+                        val cycleSections = listOfNotNull(
+                            HubSection("suivi:cycle", "✍️", "Cycle"),
+                            HubSection("stats:cycle", "📊", "Mes chiffres").takeIf { com.medipote.app.domain.CycleStats.enabled(state) },
+                        )
+                        val mindSections = listOf(
+                            HubSection("mieux:softday", "💛", "Journée douce"),
+                            HubSection("mind:feel", "💭", "Ressenti et soutien"),
+                            HubSection("stats:mind", "📊", "Mes chiffres"),
+                        )
+                        val habitsSections = listOf(
+                            HubSection("habits:water", "💧", "Eau"),
+                            HubSection("stats:habits", "📊", "Mes chiffres"),
+                        )
+                        val cards = listOfNotNull(
+                            HubCard("suivi:sleep", "🌙", "Sommeil", HubPreviews.sleep(state, now), sections = sleepSections),
+                            HubCard("suivi:body", "🌡️", "Corps", HubPreviews.body(state, now), sections = bodySections),
+                            HubCard("suivi:cycle", "🩸", "Cycle", "Règles, cycle et protections", sections = cycleSections).takeIf { menstruating },
+                            HubCard("suivi:mind", "💛", "Esprit", HubPreviews.mind(state, now), sections = mindSections),
+                            HubCard("suivi:habits", "🍃", "Habitudes", HubPreviews.habits(state, now), sections = habitsSections),
+                            HubCard(
+                                "suivi:journal", "📖", "Journal", HubPreviews.journal(state, now),
+                                sections = listOf(HubSection("suivi:journal", "📖", "Journal"), HubSection("suivi:calendar", "🗓️", "Calendrier")),
+                            ),
+                        )
+                        CardHub("Suivi", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = card, initialSection = section, tools = hubTools) { key -> screenFor(key) }
+                    }
+                }
+                composable("bilan?card={card}&section={section}", arguments = hubArgs) { entry ->
+                    HubArgs(nav, com.medipote.app.domain.Subjects.BILAN, entry) { card, section ->
+                        // Bilan: looking back, understanding, and what to bring to the doctor.
+                        val cards = listOf(
+                            HubCard("moi:stats", "📊", "Statistiques", "${state.game.streak} jour${if (state.game.streak > 1) "s" else ""} de suite · prises, nuits, humeur"),
+                            HubCard("suivi:timeline", "🕰️", "Ma période", HubPreviews.timeline(state, today)),
+                            HubCard("suivi:checkup", "🔎", "Comprendre", HubPreviews.checkup(state, today)),
+                            HubCard("moi:year", "📆", "Mon année", "Ton année en couleurs"),
+                            HubCard("bilan:report", "📄", "Rapport pour le médecin", "Un PDF clair de ce que tu as noté") { nav.navigate("report") },
+                        )
+                        CardHub("Bilan", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = card, initialSection = section, tools = hubTools) { key -> screenFor(key) }
+                    }
+                }
+                composable("moi?card={card}&section={section}", arguments = hubArgs) { entry ->
+                    HubArgs(nav, com.medipote.app.domain.Subjects.MOI, entry) { card, section ->
+                        // Moi: the companion, and the app's own corner.
+                        val badges = state.game.badges.size
+                        val cards = listOf(
+                            HubCard(
+                                "moi:companion", "🐾", "Mon compagnon", "${state.game.points} pts · $badges badge${if (badges > 1) "s" else ""} · boutique pour $pet",
+                                sections = listOf(HubSection("moi:shop", "🛍️", "Boutique"), HubSection("moi:badges", "🏅", "Badges et défis")),
+                            ),
+                            HubCard("moi:profile", "👤", "Mon profil médical", "Allergies, médecin, contacts, fiche d'urgence") { nav.navigate("profile") },
+                            HubCard("moi:settings", "⚙️", "Réglages", "Notifications, apparence, montre, confidentialité") { nav.navigate("settings") },
+                            HubCard("moi:backup", "💾", "Sauvegarde", "Copier tes données, changer de téléphone") { nav.navigate("backup") },
+                        )
+                        CardHub("Moi", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = card, initialSection = section, tools = hubTools) { key -> screenFor(key) }
                     }
                 }
 
@@ -1565,4 +1591,26 @@ private fun CheckInDialog(event: UiEvent.CheckedIn, pet: String, onDismiss: () -
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Super !") } },
     )
+}
+
+
+private val hubArgs = listOf(
+    navArgument("card") { type = NavType.StringType; nullable = true; defaultValue = null },
+    navArgument("section") { type = NavType.StringType; nullable = true; defaultValue = null },
+)
+
+/**
+ * Reads the card and section a tab was opened on. An old key (a card that became a section, a card that moved to
+ * another tab) is sent where it lives now, so shortcuts, notifications and searches keep working.
+ */
+@Composable
+private fun HubArgs(nav: androidx.navigation.NavHostController, hub: String, entry: androidx.navigation.NavBackStackEntry, body: @Composable (card: String?, section: String?) -> Unit) {
+    val raw = entry.arguments?.getString("card")
+    val explicit = entry.arguments?.getString("section")
+    val target = raw?.let { com.medipote.app.domain.Subjects.resolve(it) }
+    if (target != null && target.hub != hub) {
+        LaunchedEffect(raw) { nav.navigate(target.route) { popUpTo("home") } }
+    } else {
+        body(target?.card, explicit ?: target?.section)
+    }
 }
