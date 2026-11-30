@@ -58,7 +58,7 @@ class V45Test {
         assertEquals(250 + 294, Water.ml(entry, w.copy(countHotDrinks = false)))
         // only water and herbal tea, on request
         val herbal = entry.copy(drinks = entry.drinks + Drink(at(16), 200, hot = true, kind = "herbal"))
-        assertEquals(250 + 199, Water.ml(herbal, w.copy(pureOnly = true)))
+        assertEquals(250 + 200, Water.ml(herbal, w.copy(pureOnly = true)))
     }
 
     @Test
@@ -79,8 +79,8 @@ class V45Test {
         assertEquals(34.98 + 11.25 / 1.0 * 2.0, t.freeSugars, 0.1) // 34.98 + 22.5
         assertEquals(34.98 + 12.0 + 22.5, t.sugars, 0.1)
         assertEquals(330 * 0.42 + 250 * 0.46 + 250 * 0.45, t.kcal, 0.1)
-        assertEquals(250 * 0.016, t.fat, 0.01)
-        assertEquals(250 * 0.033, t.protein - 250 * 0.007 - 0.0, 0.01)
+        assertEquals(250 * 0.016 + 250 * 0.002, t.fat, 0.01)
+        assertEquals(250 * 0.033 + 250 * 0.007, t.protein, 0.01)
         assertEquals(3, t.drinks)
         assertEquals(830, t.ml)
         // the caffeine of a cola

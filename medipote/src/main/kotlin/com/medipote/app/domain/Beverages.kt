@@ -197,7 +197,8 @@ object Beverages {
 
     fun cubesText(freeSugarG: Double): String {
         val c = freeSugarG / CUBE_G
-        return if (c < 0.5) "moins d'un morceau" else "≈ ${if (c >= 10) c.roundToInt().toString() else dec(c)} morceaux de sucre"
+        val whole = c.roundToInt()
+        return if (c < 0.5) "moins d'un morceau" else "≈ ${if (c >= 10 || kotlin.math.abs(c - whole) < 0.05) whole.toString() else dec(c)} morceaux de sucre"
     }
 
     /** The reference of the WHO, said as a reference. */
