@@ -668,7 +668,7 @@ fun SleepEditorScreen(
     var confirmDelete by remember { mutableStateOf(false) }
 
     val wake = day.atTime(wakeMinute / 60, wakeMinute % 60)
-    val bed = Sleep.bedtimeFor(day, bedMinute)
+    val bed = Sleep.bedtimeFor(day, bedMinute, wakeMinute)
     val night = SleepNight(
         date = day,
         bedtime = bed,
@@ -737,6 +737,7 @@ fun SleepEditorScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Sleep.longNotice(night)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         NightTimeline(night)
                         TimelineLegend()
                     } else {

@@ -87,7 +87,14 @@ object Sleep {
 
     fun minuteOf(t: LocalDateTime) = t.hour * 60 + t.minute
 
-    /** Bedtime for the night ending on [date]: from noon on, it was the evening before. */
+    /**
+     * Bedtime for the night ending on [date] at [wakeMinute]: the latest such clock time before waking up, whatever the length
+     * (a 16 h sleep is as noteworthy as an 8 h one, and a sleep that began in the morning is one too). Equal times are not a night.
+     */
+    fun bedtimeFor(date: LocalDate, minuteOfDay: Int, wakeMinute: Int): LocalDateTime =
+        inNight(date.atTime(LocalTime.of(wakeMinute / 60, wakeMinute % 60)), minuteOfDay)
+
+    /** Bedtime for the night ending on [date] when the wake-up is not known: from noon on, it was the evening before. */
     fun bedtimeFor(date: LocalDate, minuteOfDay: Int): LocalDateTime =
         (if (minuteOfDay >= 12 * 60) date.minusDays(1) else date).atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60))
 
@@ -136,13 +143,18 @@ object Sleep {
     /** Longest stretch of sleep without waking up. */
     fun longestStretch(n: SleepNight): Int = segments(n).filter { it.asleep }.maxOfOrNull { it.minutes } ?: 0
 
+    /** A very long night is allowed; this only asks if it is right, without blocking anything. */
+    fun longNotice(n: SleepNight): String? =
+        if (n.inBedMinutes > 16 * 60 && n.inBedMinutes < 24 * 60) "${format(n.inBedMinutes)} au lit : c'est une très longue nuit. Si c'est bien ça, tu peux l'enregistrer." else null
+
     /** What is wrong with the times entered, if anything. */
     fun problems(n: SleepNight): List<String> = buildList {
         if (!n.wakeTime.isAfter(n.bedtime)) {
             add("L'heure du réveil doit être après l'heure du coucher.")
             return@buildList
         }
-        if (n.inBedMinutes > 16 * 60) add("Plus de 16 h entre le coucher et le réveil : vérifie les heures.")
+        // No limit below a full day: a very long sleep is allowed (see [longNotice], which only asks).
+        if (n.inBedMinutes >= 24 * 60) add("Le coucher et le réveil sont à plus d'une journée l'un de l'autre : vérifie les heures.")
         if (n.noSleep) return@buildList
         if (n.latencyMinutes + n.awakeMinutes >= n.inBedMinutes) add("L'endormissement et les réveils durent plus longtemps que la nuit.")
         if (n.awakenings.any { it.at.isBefore(n.bedtime) || !it.at.isBefore(n.wakeTime) }) {

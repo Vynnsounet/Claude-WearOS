@@ -204,7 +204,7 @@ private fun QuickSleep(state: AppState, day: java.time.LocalDate, onSave: (Sleep
     var rested by rememberSaveable { mutableStateOf<Int?>(null) }
     var picking by remember { mutableStateOf<String?>(null) }
     val wakeTime = day.atTime(wake / 60, wake % 60)
-    val bedtime = Sleep.bedtimeFor(day, bed)
+    val bedtime = Sleep.bedtimeFor(day, bed, wake)
     val night = run {
         val start = bedtime.plusMinutes(base.latencyMinutes.toLong())
         val span = java.time.Duration.between(start, wakeTime).toMinutes()

@@ -178,4 +178,38 @@ class SleepTest {
         assertEquals(5, Sleep.RESTED_LABELS.size)
         assertEquals(5, Sleep.PLEASANT_LABELS.size)
     }
+
+    @Test
+    fun aVeryLongSleepCanBeNoted_withoutALimitBelowAFullDay() {
+        val wake = day.atTime(14, 0)
+        // 22:00 → 14:00: 16 h, and 20:00 → 14:00: 18 h: both allowed
+        val sixteen = SleepNight(day, Sleep.bedtimeFor(day, 22 * 60, 14 * 60), 15, wake)
+        assertEquals(day.minusDays(1).atTime(22, 0), sixteen.bedtime)
+        assertEquals(16 * 60, sixteen.inBedMinutes)
+        assertTrue(Sleep.problems(sixteen).isEmpty())
+        val eighteen = SleepNight(day, Sleep.bedtimeFor(day, 20 * 60, 14 * 60), 15, wake)
+        assertEquals(18 * 60, eighteen.inBedMinutes)
+        assertTrue("no limit: ${Sleep.problems(eighteen)}", Sleep.problems(eighteen).isEmpty())
+        assertEquals(1, listOfNotNull(Sleep.longNotice(eighteen)).size)
+        assertNull(Sleep.longNotice(sixteen))
+        // a sleep that began in the morning and ends the next morning (11:00 → 03:00) used to be refused
+        val fromMorning = SleepNight(day, Sleep.bedtimeFor(day, 11 * 60, 3 * 60), 15, day.atTime(3, 0))
+        assertEquals(day.minusDays(1).atTime(11, 0), fromMorning.bedtime)
+        assertEquals(16 * 60, fromMorning.inBedMinutes)
+        assertTrue(Sleep.problems(fromMorning).isEmpty())
+        // a night of the usual kind is unchanged, with or without the wake-up known
+        assertEquals(Sleep.bedtimeFor(day, 23 * 60), Sleep.bedtimeFor(day, 23 * 60, 7 * 60))
+        assertEquals(Sleep.bedtimeFor(day, 90), Sleep.bedtimeFor(day, 90, 9 * 60))
+    }
+
+    @Test
+    fun onlyAWholeDayOrMoreIsRefused_andEqualTimesAreNotANight() {
+        // bed 14:00, wake 14:00 the next day is a day, not a night
+        val bed = day.minusDays(1).atTime(14, 0)
+        val day24 = SleepNight(day, bed, 15, day.atTime(14, 0))
+        assertTrue(Sleep.problems(day24).isNotEmpty())
+        // same clock time for both: the wake-up is not after the bedtime
+        val same = SleepNight(day, Sleep.bedtimeFor(day, 7 * 60, 7 * 60), 15, day.atTime(7, 0))
+        assertTrue(Sleep.problems(same).isNotEmpty())
+    }
 }
