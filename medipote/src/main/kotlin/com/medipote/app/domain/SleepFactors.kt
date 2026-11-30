@@ -179,6 +179,7 @@ object SleepFactors {
             if (listOfNotNull(entry.physical, entry.mental).minOrNull().let { it != null && it >= 4 }) add("auto_goodmood")
             state.symptomLog.filter { it.date == evening && it.intensity >= 3 }.forEach { add("auto_symptom_${it.symptom}") }
             Water.ml(entry, state.settings.water).let { ml -> if (state.settings.water.enabled && ml > 0 && ml < Water.goalMl(state.settings.water) / 2) add("auto_lowwater") }
+            if (Beverages.highSugar(state, evening)) add("auto_sugar")
             if (state.doseLogs.any { it.takenAt.toLocalDate() == evening && it.takenAt.hour * 60 + it.takenAt.minute >= 22 * 60 }) add("auto_latedose")
             state.profile?.cycle?.takeIf { state.profile.menstruating }?.let { c ->
                 Cycle.status(c, evening)?.let { st ->
@@ -196,6 +197,7 @@ object SleepFactors {
         key == "auto_lowmood" -> "Journée au moral ou au corps difficile"
         key == "auto_goodmood" -> "Journée en forme"
         key == "auto_lowwater" -> "Peu d'eau dans la journée"
+        key == "auto_sugar" -> "Beaucoup de sucre dans les boissons"
         key == "auto_latedose" -> "Prise de médicament après 22 h"
         key == "auto_period" -> "Pendant les règles"
         key == "auto_luteal" -> "Avant les règles (phase lutéale)"
@@ -204,7 +206,7 @@ object SleepFactors {
     }
 
     fun autoEmoji(key: String): String = when {
-        key == "auto_lowmood" -> "🌧️"; key == "auto_goodmood" -> "🌤️"; key == "auto_lowwater" -> "💧"; key == "auto_latedose" -> "💊"
+        key == "auto_lowmood" -> "🌧️"; key == "auto_goodmood" -> "🌤️"; key == "auto_lowwater" -> "💧"; key == "auto_sugar" -> "🥤"; key == "auto_latedose" -> "💊"
         key == "auto_period" || key == "auto_luteal" -> "🌸"
         key.startsWith("auto_symptom_") -> Wellbeing.emoji(key.removePrefix("auto_symptom_"))
         else -> "•"

@@ -90,6 +90,8 @@ object DayFactors {
         }
         val water = state.settings.water
         Water.ml(state, date).takeIf { it > 0 }?.let { put("water_low", it < Water.goalMl(water) / 2) }
+        // Only the days on which drinks were noted say anything of the sugar of the drinks.
+        if (Beverages.anyNoted(state, date)) put("sugar_high", Beverages.highSugar(state, date))
         state.profile?.cycle?.takeIf { state.profile.menstruating }?.let { c ->
             Cycle.status(c, date)?.let { st ->
                 put("period", st.phase == CyclePhase.MENSTRUAL)
@@ -103,6 +105,7 @@ object DayFactors {
         key == "night_bad" -> "après une nuit peu reposante"
         key == "night_woken" -> "après une nuit avec plusieurs réveils"
         key == "water_low" -> "les jours de peu d'eau"
+        key == "sugar_high" -> "les jours avec beaucoup de sucre dans les boissons"
         key == "period" -> "pendant les règles"
         key == "luteal" -> "avant les règles"
         key.startsWith("ev:") -> "après un soir avec « ${SleepFactors.label(key.removePrefix("ev:"))} »"
@@ -112,6 +115,7 @@ object DayFactors {
     private fun emoji(key: String) = when {
         key == "night_short" || key == "night_bad" || key == "night_woken" -> "🌙"
         key == "water_low" -> "💧"
+        key == "sugar_high" -> "🥤"
         key == "period" || key == "luteal" -> "🌸"
         key.startsWith("ev:") -> SleepFactors.emoji(key.removePrefix("ev:"))
         else -> "•"

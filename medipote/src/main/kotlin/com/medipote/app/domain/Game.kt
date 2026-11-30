@@ -228,7 +228,8 @@ object Game {
         val today = now.toLocalDate()
         val w = state.settings.water
         val goal = Water.goalMl(w)
-        val ml = Water.ml(entry, w)
+        // The points are for water (and herbal tea…): a soda counts for the goal's progress, never for the reward.
+        val ml = Water.rewardMl(entry, w)
         val newlyRewarded = (minOf(ml / Water.UNIT_ML, Water.rewardedUnits(goal)) - entry.waterRewarded).coerceAtLeast(0)
         val glassPoints = newlyRewarded * Rules.WATER_GLASS_POINTS
         val updatedEntry = entry.copy(waterRewarded = entry.waterRewarded + newlyRewarded)

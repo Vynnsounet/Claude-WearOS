@@ -20,9 +20,16 @@ object Water {
 
     fun goalMl(w: WaterSettings): Int = if (w.goalMl > 0) w.goalMl else w.goalGlasses * w.glassMl
 
-    /** What counts in the total of [entry]: the glasses of before, and every drink (the hot ones only if the person chose so). */
+    /**
+     * What counts in the total of [entry]: the glasses of before, and the water contained in the drinks (a soda counts for its share of
+     * water, alcohol for nothing, a hot drink only if the person chose so, and only plain water and herbal tea if they asked for that).
+     */
     fun ml(entry: DayEntry, w: WaterSettings): Int =
-        entry.waterGlasses * w.glassMl + entry.drinks.filter { !it.hot || w.countHotDrinks }.sumOf { it.ml }
+        entry.waterGlasses * w.glassMl + Beverages.rounded(entry.drinks.sumOf { Beverages.counted(w, it) })
+
+    /** What earns the water points: plain water and herbal tea, tea and coffee without sugar when hot ones count. A soda never does. */
+    fun rewardMl(entry: DayEntry, w: WaterSettings): Int =
+        entry.waterGlasses * w.glassMl + Beverages.rounded(entry.drinks.sumOf { Beverages.rewardMl(w, it) })
 
     fun ml(state: AppState, date: LocalDate): Int = ml(state.entryFor(date), state.settings.water)
 

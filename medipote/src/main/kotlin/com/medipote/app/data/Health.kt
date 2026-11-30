@@ -52,12 +52,41 @@ data class PillPack(
 
 // ─────────────────────────── Water ───────────────────────────
 
-/** One drink: when, how much, and whether it was a hot one (counted only if the person chose so). */
+/**
+ * One drink: when, how much, and whether it was a hot one (counted only if the person chose so). [kind] is what it was: « water » (the
+ * default, so everything noted before 1.45 is water), a drink of the bank, or one of the person's own (« c:… »).
+ */
 @Serializable
 data class Drink(
     @Serializable(with = LocalDateTimeSerializer::class) val at: LocalDateTime,
     val ml: Int,
     val hot: Boolean = false,
+    val kind: String = "water",
+)
+
+/**
+ * A drink the person describes with the numbers of its label, for 100 ml: energy, fat (of which saturated), carbohydrates (of which sugars),
+ * protein, salt. [waterPct] is the share of water; left out, it is worked out as what is not fat, carbohydrate, protein or salt. The sugars
+ * are counted as free sugars (sugars added, or in juices and syrups).
+ */
+@Serializable
+data class CustomDrink(
+    val id: String,
+    val name: String,
+    val emoji: String = "🥤",
+    val kcal: Double = 0.0,
+    val fat: Double = 0.0,
+    val saturated: Double = 0.0,
+    val carbs: Double = 0.0,
+    val sugars: Double = 0.0,
+    val protein: Double = 0.0,
+    val salt: Double = 0.0,
+    val waterPct: Double? = null,
+    val caffeineMg: Double = 0.0,
+    val alcohol: Boolean = false,
+    val hot: Boolean = false,
+    /** Put away rather than deleted: what was drunk with it keeps its numbers. */
+    val archived: Boolean = false,
 )
 
 @Serializable
@@ -69,6 +98,10 @@ data class WaterSettings(
     val goalMl: Int = 0,
     /** Unsweetened hot drinks (tea, herbal tea) can be noted too and count in the total. */
     val countHotDrinks: Boolean = false,
+    /** Only water and herbal tea count towards the goal (the other drinks are noted, but not counted). */
+    val pureOnly: Boolean = false,
+    /** The person's own drinks (label numbers for 100 ml). */
+    val customDrinks: List<CustomDrink> = emptyList(),
     val startMinute: Int = 9 * 60,
     val endMinute: Int = 21 * 60,
     val intervalMinutes: Int = 120,
