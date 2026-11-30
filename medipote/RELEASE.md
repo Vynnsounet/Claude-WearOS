@@ -66,6 +66,21 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.41.0 — des pages plus calmes : (i), sections repliables, réglages qui se cherchent
+
+- **Boutons ⓘ** : une explication longue (méthode, précaution, « pourquoi ») passe derrière un petit ⓘ au lieu de prendre de la place.
+  Automatique pour les sous-titres des cartes de chiffres et pour la ligne d'aide d'un réglage (plus de 48 caractères). **Jamais pour un
+  avertissement** : ce qui commence par ⚠️ (écart entre deux prises, pause des rappels de prises…) reste affiché ; les numéros d'urgence
+  et les alertes de sécurité n'utilisent pas ce mécanisme.
+- **Sections repliables** : un appui sur le titre d'une carte de chiffres la plie ou la déplie ; le choix est **retenu**
+  (`Settings.closedFolds`, `Folds`/`LocalFolds`, composants `Fold` et `FoldHeader`).
+- **Un réglage = une ligne** : la phrase d'aide d'un interrupteur est derrière un ⓘ quand elle est longue.
+- **⚙️ Réglages dans chaque sujet** : une pastille en fin de ligne d'onglets de Sommeil, Corps, Esprit, Habitudes et Carnet de santé
+  ouvre directement le bon groupe de réglages (Cycle ouvre le profil, où se règle le cycle).
+- **Chercher un réglage** : un champ en haut des paramètres (`SettingsIndex`) ; « eau », « batterie », « sombre », « montre »… ouvre le
+  bon groupe. Les accents et les majuscules ne comptent pas ; tous les mots tapés doivent correspondre.
+- Tests : `V41Test` (règle du ⓘ, recherche, index complet, sauvegarde), `V41ScreensTest` (pliage mémorisé, ⓘ, recherche).
+
 ### 1.40.0 — l'appli rangée par sujets
 
 Rien n'est retiré : tout est regroupé par sujet, avec les mêmes écrans qu'avant.

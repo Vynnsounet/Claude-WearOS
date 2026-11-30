@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Des pages plus calmes (1.41)
+
+- Les explications longues sont derrière un petit **ⓘ** (jamais les avertissements ni les numéros d'urgence, qui restent affichés).
+- Un appui sur le titre d'une carte de chiffres la **plie** ; l'appli retient ce que tu as plié.
+- Dans les **Paramètres**, un champ « Chercher un réglage » ouvre le bon groupe ; chaque sujet du Suivi a sa pastille **⚙️ Réglages**.
+
 ## Le compagnon : 180 objets pour le personnaliser
 
 Boutique de ton compagnon : **21 couleurs** (dont des dégradés), **32 chapeaux**, **15 paires de lunettes**, **20 objets pour le cou**, **12 détails

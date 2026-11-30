@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.medipote.app.data.AppState
@@ -167,11 +168,13 @@ class V27ScreensTest {
     fun theDosesJoinThePauseOnlyOnPurpose_withAWarning() {
         var applied: Settings? = null
         settingsScreen(Settings()) { applied = it(Settings()) }
-        compose.onNodeWithText("Déconseillé, sauf si tu sais que tu n'en as pas besoin.").assertExists()
+        compose.onNodeWithText("⚠️ Déconseillé, sauf si tu sais que tu n'en as pas besoin.").assertExists()
         // The first switch of the group is the one of the pause.
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Switch)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.onNodeWithText("⚠️ Pendant la pause", substring = true).assertExists()
-        compose.onNodeWithText("⏸️  1 semaine").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("⏸️  1 semaine").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
         assertTrue(applied!!.pause.doses)
     }
 

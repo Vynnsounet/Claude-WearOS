@@ -217,7 +217,7 @@ fun SettingsScreen(
                     SwitchRow(
                         "Aussi les rappels de prises", withDoses,
                         supporting = if (withDoses) "⚠️ Pendant la pause, tu ne seras pas prévenu·e des prises : à n'utiliser que si tu es sûr·e de toi."
-                        else "Déconseillé, sauf si tu sais que tu n'en as pas besoin.",
+                        else "⚠️ Déconseillé, sauf si tu sais que tu n'en as pas besoin.",
                     ) { withDoses = it }
                 }
             }

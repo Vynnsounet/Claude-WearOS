@@ -5,7 +5,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import com.medipote.app.data.AppState
 import com.medipote.app.data.DayEntry
@@ -54,6 +56,9 @@ class V36ScreensTest {
         compose.onNodeWithText("🔍  Ce qui change tes jours").assertExists()
         compose.onNodeWithText("💧  Les jours de peu d'eau").assertExists()
         compose.onNodeWithText("plus intense les jours de peu d'eau", substring = true).assertExists()
+        // the caution is behind the (i)
+        compose.onNodeWithText("pas des causes", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("En savoir plus : 🔍  Ce qui change tes jours").performClick()
         compose.onNodeWithText("pas des causes", substring = true).assertExists()
     }
 
