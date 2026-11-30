@@ -62,6 +62,7 @@ object AppSearch {
         SearchEntry("suivi:mind", "💛", "Esprit : ressenti, journée douce, soutien", "Suivi", listOf("esprit", "mental", "psychologique", "moral", "ressenti", "soutien", "rituels", "journée douce"), card("suivi", "suivi:mind")),
         SearchEntry("suivi:habits", "🍃", "Habitudes : eau et plus", "Suivi", listOf("habitudes", "hydratation", "eau", "boire", "verre"), card("suivi", "suivi:habits")),
         SearchEntry("moi:companion", "🐾", "Mon compagnon : boutique et badges", "Moi", listOf("compagnon", "animal", "boutique", "badges", "points"), card("moi", "moi:companion")),
+        SearchEntry("note_day", "📝", "Noter ma journée", "Accueil", listOf("noter", "journée", "humeur", "forme", "eau", "nuit", "soirée", "tout noter", "fin de journée", "bilan du jour"), go("note_day")),
         // ── Aide quand ça ne va pas ──
         SearchEntry("support", "❤️", "Ça ne va pas", "Le cœur en haut de l'écran", listOf("aide", "soutien", "urgence", "détresse", "3114", "suicide", "idées noires", "mal", "à l'aide", "personnes de confiance"), go("support")),
         SearchEntry("breathe", "🌬️", "Respirer", "Ça ne va pas", listOf("respiration", "calmer", "cohérence cardiaque", "souffle", "stress"), go("support_breathe")),

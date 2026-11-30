@@ -379,6 +379,16 @@ data class RitualSettings(
     val weeklyRecap: Boolean = true,
 )
 
+/**
+ * One single reminder at the end of the day, which replaces the evening ritual and the « doucement vers la nuit » words:
+ * it opens « Noter ma journée ». Off until the person asks for it.
+ */
+@Serializable
+data class DayEndSettings(
+    val enabled: Boolean = false,
+    val minute: Int = 21 * 60,
+)
+
 // ─────────────────────────── Period products ───────────────────────────
 
 /**

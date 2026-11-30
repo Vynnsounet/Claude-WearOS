@@ -455,6 +455,13 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Noter, partout et en une fois (1.42)
+
+- Le bouton **« + Noter »** est sur chaque onglet : on peut noter sa nuit, son eau, une humeur, un symptôme… sans retourner à l'accueil.
+- **Noter ma journée** : la nuit, l'humeur, la forme, l'eau et la soirée sur une seule page, avec ✓ sur ce qui est déjà fait.
+- **Un seul rappel en fin de journée** (à activer dans Paramètres › Rappels) : il remplace le rituel du soir et le petit mot du coucher,
+  et ne sonne pas si ta journée est déjà notée.
+
 ## Des pages plus calmes (1.41)
 
 - Les explications longues sont derrière un petit **ⓘ** (jamais les avertissements ni les numéros d'urgence, qui restent affichés).

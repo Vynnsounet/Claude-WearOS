@@ -28,7 +28,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE }
+enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE, DAY_END }
 
 /** One planned alarm. [ref] identifies what it is about (an appointment id, for instance). */
 data class AlarmSpec(val kind: AlarmKind, val time: LocalDateTime, val ref: String = "") {
@@ -130,7 +130,8 @@ object ReminderPlanner {
         }
 
         // A soft word in the evening to get ready for sleep.
-        if (sleep.windDown) {
+        val dayEnd = state.settings.dayEnd.enabled
+        if (sleep.windDown && !dayEnd) {
             for (d in 0..1) {
                 val date = now.toLocalDate().plusDays(d.toLong())
                 val t = date.atTime(sleep.windDownMinute / 60, sleep.windDownMinute % 60)
@@ -158,10 +159,16 @@ object ReminderPlanner {
                 Triple(com.medipote.app.domain.RitualKind.EVENING, rituals.eveningReminder, rituals.eveningMinute),
             ).forEach { (kind, on, minute) ->
                 val t = date.atTime(minute / 60, minute % 60)
-                if (on && t.isAfter(now) && com.medipote.app.domain.Rituals.key(date, kind) !in state.game.ritualsDone) {
+                // The single end-of-day reminder replaces the evening ritual's own.
+                if (on && !(dayEnd && kind == com.medipote.app.domain.RitualKind.EVENING) && t.isAfter(now) && com.medipote.app.domain.Rituals.key(date, kind) !in state.game.ritualsDone) {
                     alarms += AlarmSpec(AlarmKind.RITUAL, t, kind.name)
                 }
             }
+        }
+
+        // One single reminder at the end of the day: « Noter ma journée ».
+        if (dayEnd) {
+            for (d in 0..1) com.medipote.app.domain.DayEnd.alarmAt(state, now.toLocalDate().plusDays(d.toLong()), now)?.let { alarms += AlarmSpec(AlarmKind.DAY_END, it) }
         }
 
         // The weekly recap, on Sunday at 19:00.
@@ -220,7 +227,7 @@ object ReminderPlanner {
             when {
                 !q.contains(a.time) -> a
                 a.kind == AlarmKind.WATER || a.kind == AlarmKind.WIND_DOWN -> null
-                a.kind in setOf(AlarmKind.STOCK, AlarmKind.RENEWAL, AlarmKind.CHECKUP, AlarmKind.VACCINE, AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.SLEEP) -> a.copy(time = q.endAfter(a.time))
+                a.kind in setOf(AlarmKind.STOCK, AlarmKind.RENEWAL, AlarmKind.CHECKUP, AlarmKind.VACCINE, AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.SLEEP, AlarmKind.DAY_END) -> a.copy(time = q.endAfter(a.time))
                 else -> a
             }
         }.distinctBy { it.key }
@@ -243,6 +250,7 @@ object Notifications {
     val ALL_CHANNELS = listOf(CHANNEL_DOSES, CHANNEL_APPOINTMENTS, CHANNEL_WATER, CHANNEL_STOCK, CHANNEL_SLEEP, CHANNEL_RITUALS, CHANNEL_PERIOD, CHANNEL_SUPPORT)
     private const val SLEEP_ID = 2004
     private const val WIND_DOWN_ID = 2012
+    private const val DAY_END_ID = 2013
     private const val WATER_ID = 2001
     private const val STOCK_ID = 2002
 
@@ -542,6 +550,15 @@ object Notifications {
         )
     }
 
+    fun showDayEnd(context: Context, state: AppState, now: LocalDateTime) {
+        if (!state.settings.dayEnd.enabled || com.medipote.app.domain.DayEnd.noted(state, now.toLocalDate())) return
+        post(
+            context, CHANNEL_RITUALS, DAY_END_ID, "Ta journée 🌆",
+            com.medipote.app.domain.DayEnd.reminderText(state, now.toLocalDate()),
+            route = "note_day",
+        )
+    }
+
     fun showRecap(context: Context, state: AppState, now: LocalDateTime) {
         val week = com.medipote.app.domain.Recaps.pending(state, now) ?: return
         post(
@@ -684,6 +701,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 AlarmKind.VACCINE -> Notifications.showVaccine(context, state, spec.ref, repo.now())
                 AlarmKind.RITUAL -> Notifications.showRitual(context, state, spec.ref, repo.now())
                 AlarmKind.RECAP -> Notifications.showRecap(context, state, repo.now())
+                AlarmKind.DAY_END -> Notifications.showDayEnd(context, state, repo.now())
                 AlarmKind.PRODUCT -> Notifications.showProduct(context, state, spec.ref, repo.now())
                 AlarmKind.SUPPORT -> {
                     Notifications.showSupportFollowUp(context, state)

@@ -55,6 +55,8 @@ data class QuickAddActions(
     val onAppointment: () -> Unit = {},
     val onSymptoms: () -> Unit = {},
     val onSoftDay: () -> Unit = {},
+    val onNoteDay: () -> Unit = {},
+    val onEvening: () -> Unit = {},
 )
 
 enum class QuickPage { MAIN, PRN, PRODUCT, MEASURE, NAP }
@@ -92,6 +94,7 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
             QuickPage.MAIN -> {
                 Text("Que veux-tu noter ?", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 val entry = state.entryFor(today)
+                QuickRow("📝", "Noter ma journée", "Humeur, forme, eau, nuit, soirée : tout au même endroit", onClick = { done(actions.onNoteDay) })
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("😊  Mon humeur", style = MaterialTheme.typography.titleMedium)
                     com.medipote.app.ui.motivation.FacePicker(entry.mental, "Humeur", { v -> done { actions.onMood(v) } })
@@ -105,6 +108,7 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                     "😴", if (napRunning) "Terminer ma sieste" else "Une sieste",
                     if (napRunning) "Elle est en cours" else null, more = !napRunning,
                 ) { if (napRunning) done(actions.onNapWake) else page = QuickPage.NAP }
+                QuickRow("🌆", "Ma soirée", "Café, repas, écrans… ce qui change mes nuits", onClick = { done(actions.onEvening) })
                 QuickRow("💧", "Un verre d'eau", "${com.medipote.app.domain.Water.progress(com.medipote.app.domain.Water.ml(entry, state.settings.water), com.medipote.app.domain.Water.goalMl(state.settings.water))} aujourd'hui", onClick = { done(actions.onWater) })
                 if (menstruating) {
                     QuickRow(

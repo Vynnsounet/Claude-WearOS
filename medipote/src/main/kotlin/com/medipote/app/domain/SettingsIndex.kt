@@ -29,6 +29,7 @@ object SettingsIndex {
         SettingEntry("sleep", "🌙", "Objectif de sommeil", listOf("sommeil", "heures de sommeil", "objectif")),
         SettingEntry("sleep", "🌅", "Rappel du matin « Bien dormi ? »", listOf("rappel du matin", "bien dormi", "nuit")),
         SettingEntry("sleep", "🕯️", "Un mot le soir pour me préparer à dormir", listOf("doucement vers la nuit", "avant de dormir", "soir", "endormissement")),
+        SettingEntry("sleep", "🌆", "Un seul rappel en fin de journée", listOf("fin de journée", "noter ma journée", "rappel du soir", "un seul rappel", "soir")),
         SettingEntry("sleep", "✨", "Rituels du matin et du soir, récap de la semaine", listOf("rituel", "récap", "dimanche", "semaine")),
         SettingEntry("health", "🩺", "Mesures de santé à suivre", listOf("tension", "poids", "pouls", "glycémie", "température", "saturation", "mesure")),
         SettingEntry("privacy", "🔒", "Verrouillage de l'appli", listOf("code", "empreinte", "verrouiller", "sécurité", "pin")),

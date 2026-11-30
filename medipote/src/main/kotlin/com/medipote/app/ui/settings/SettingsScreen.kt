@@ -373,6 +373,17 @@ fun SettingsScreen(
                 }
             }
 
+            SectionTitle("Fin de journée")
+            SettingsCard {
+                val d = settings.dayEnd
+                SwitchRow(
+                    "Un seul rappel en fin de journée", d.enabled,
+                    supporting = "Il remplace le rituel du soir et le petit mot « doucement vers la nuit » : une seule notification, qui ouvre « Noter ma journée ». Elle ne sonne pas si ton humeur est déjà notée.",
+                ) { v -> onChange { it.copy(dayEnd = it.dayEnd.copy(enabled = v)) } }
+                if (d.enabled) {
+                    com.medipote.app.ui.components.NumberStepper("À", d.minute / 30, { v -> onChange { it.copy(dayEnd = it.dayEnd.copy(minute = v * 30)) } }, 34..47, display = { "%d h %02d".format(it / 2, it % 2 * 30) })
+                }
+            }
             SectionTitle("Rituels et récap")
             SettingsCard {
                 val r = settings.rituals

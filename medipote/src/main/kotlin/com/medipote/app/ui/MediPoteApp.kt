@@ -303,6 +303,27 @@ fun MediPoteApp(vm: AppViewModel) {
             if (r is com.medipote.app.domain.NapStop.TooLong) nav.navigate("nap_log?start=${Uri.encode(r.start.toString())}&minutes=60")
         }
 
+        val quickActions = com.medipote.app.ui.home.QuickAddActions(
+            onLogPrn = { nav.navigate("prn_log/${it.id}") },
+            onAddPrnTreatment = { nav.navigate("search") },
+            onMood = vm::setMood,
+            onSleep = { nav.navigate("sleep_log") },
+            onNapStart = vm::startNap,
+            onNapWake = wakeNap,
+            onNapLog = { nav.navigate("nap_log") },
+            onSupport = { nav.navigate("support") },
+            onWater = { vm.addWater(1) },
+            onProduct = vm::startProduct,
+            onProductChanged = vm::productChanged,
+            onMeasure = { nav.navigate("measure_log/${it.name}") },
+            onJournal = { nav.navigate("day/$today") },
+            onAppointment = { nav.navigate("appointment?date=$today") },
+            onSymptoms = { nav.navigate("symptoms") },
+            onSoftDay = { nav.navigate("softday") },
+            onNoteDay = { nav.navigate("note_day") },
+            onEvening = { nav.navigate("suivi?card=suivi:sleep") { popUpTo("home") } },
+        )
+
         val wellbeingOn = com.medipote.app.domain.Wellbeing.enabled(state)
         // Every screen a card or a section can show, by its stable key (old keys included): one place to read.
         val screenFor: @Composable (String) -> Unit = { key ->
@@ -466,6 +487,10 @@ fun MediPoteApp(vm: AppViewModel) {
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
+            // « + Noter » on every tab (the home page has its own): anything can be noted from anywhere.
+            floatingActionButton = {
+                if (showBar && route != "home") com.medipote.app.ui.home.QuickAddButton(state, now, quickActions)
+            },
             bottomBar = {
                 if (showBar) {
                     NavigationBar {
@@ -586,24 +611,7 @@ fun MediPoteApp(vm: AppViewModel) {
                         onNapCancel = vm::cancelNap,
                         onOpenSupport = { nav.navigate("support") },
                         onOpenSoftDay = { nav.navigate("softday") },
-                        quickAdd = com.medipote.app.ui.home.QuickAddActions(
-                            onLogPrn = { nav.navigate("prn_log/${it.id}") },
-                            onAddPrnTreatment = { nav.navigate("search") },
-                            onMood = vm::setMood,
-                            onSleep = { nav.navigate("sleep_log") },
-                            onNapStart = vm::startNap,
-                            onNapWake = wakeNap,
-                            onNapLog = { nav.navigate("nap_log") },
-                            onSupport = { nav.navigate("support") },
-                            onWater = { vm.addWater(1) },
-                            onProduct = vm::startProduct,
-                            onProductChanged = vm::productChanged,
-                            onMeasure = { nav.navigate("measure_log/${it.name}") },
-                            onJournal = { nav.navigate("day/$today") },
-                            onAppointment = { nav.navigate("appointment?date=$today") },
-                            onSymptoms = { nav.navigate("symptoms") },
-                            onSoftDay = { nav.navigate("softday") },
-                        ),
+                        quickAdd = quickActions,
                     )
                 }
                 // ── The four tabs. Each is a page of cards; a card is a subject (Sommeil, Corps…) with its sections. ──
@@ -707,6 +715,22 @@ fun MediPoteApp(vm: AppViewModel) {
                         )
                         CardHub("Moi", cards, hiddenCards, openProfile, openSettings, { nav.navigate("cards_layout") }, onSearch = openSearch, onSupport = openSupport, initialOpen = card, initialSection = section, tools = hubTools) { key -> screenFor(key) }
                     }
+                }
+
+                composable("note_day") {
+                    com.medipote.app.ui.day.NoteDayScreen(
+                        state, today,
+                        com.medipote.app.ui.day.NoteDayActions(
+                            onMood = vm::setMood,
+                            onForm = { v -> vm.saveEntry(state.entryFor(today).copy(physical = v)) },
+                            onDrink = { ml -> vm.addDrink(ml) },
+                            onNight = { nav.navigate(if (state.sleep.any { it.date == today }) "sleep_log?new=true" else "sleep_log") },
+                            onEvening = { nav.navigate("suivi?card=suivi:sleep") { popUpTo("home") } },
+                            onSymptoms = { nav.navigate("symptoms") }.takeIf { wellbeingOn },
+                            onJournal = { nav.navigate("day/$today") },
+                        ),
+                        onBack = { nav.popBackStack() },
+                    )
                 }
 
                 // ── Hard days: symptoms, small missions, tasks cut into steps ──

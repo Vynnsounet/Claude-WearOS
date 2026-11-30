@@ -454,6 +454,7 @@ data class Settings(
     val support: SupportSettings = SupportSettings(),
     val seasons: SeasonSettings = SeasonSettings(),
     val rituals: RitualSettings = RitualSettings(),
+    val dayEnd: DayEndSettings = DayEndSettings(),
     val wellbeing: WellbeingSettings = WellbeingSettings(),
     val quiet: QuietHours = QuietHours(),
     /** The first-run tour has been shown (or skipped). */

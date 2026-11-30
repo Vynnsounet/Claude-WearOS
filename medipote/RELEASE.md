@@ -66,6 +66,22 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.42.0 — « + Noter » partout, « Noter ma journée », un seul rappel du soir
+
+- **« + Noter » sur tous les onglets** (Soins, Suivi, Bilan, Moi), comme sur l'accueil : humeur, médicament « si besoin », nuit, sieste,
+  eau, protection, mesure, symptôme, journée douce, journal, rendez-vous, et deux nouveautés : **Noter ma journée** et **Ma soirée**.
+  Les actions (`QuickAddActions`) sont construites une seule fois et partagées par l'accueil et le bouton des onglets.
+- **Noter ma journée** (`NoteDayScreen`, route `note_day`) : la nuit, l'humeur, la forme, l'eau (un tap par verre), la soirée, un
+  symptôme (si le suivi est activé) et un mot de journal sur une seule page, avec ✓ sur ce qui est déjà noté. Rien d'obligatoire.
+  `DayEnd` (domaine pur) liste les éléments d'un jour et ce qui reste à noter.
+- **Un seul rappel en fin de journée** (`Settings.dayEnd`, désactivé par défaut, réglé dans Rappels › Fin de journée) : une seule
+  notification (`AlarmKind.DAY_END`) qui ouvre « Noter ma journée ». Quand il est activé, il **remplace** le rituel du soir et le petit mot
+  « doucement vers la nuit ». Il ne sonne pas si l'humeur du jour est déjà notée, se tait pendant une pause des rappels et attend la
+  fin des heures calmes. Le texte dit seulement ce qui est ouvert (« humeur, forme, eau… »), sans reproche. Le rituel du matin et
+  le récap ne changent pas.
+- La recherche trouve « Noter ma journée » et le réglage.
+- Tests : `V42Test` (domaine, planificateur, pause, heures calmes, anciennes sauvegardes), `V42ScreensTest` (page, panneau).
+
 ### 1.41.0 — des pages plus calmes : (i), sections repliables, réglages qui se cherchent
 
 - **Boutons ⓘ** : une explication longue (méthode, précaution, « pourquoi ») passe derrière un petit ⓘ au lieu de prendre de la place.
