@@ -65,14 +65,17 @@ internal fun pct(v: Float?) = v?.let { "${(it * 100).roundToInt()} %" } ?: "—"
 internal fun decimal(v: Float, digits: Int = 1) = "%.${digits}f".format(Locale.FRANCE, v)
 
 @Composable
-fun StatCard(title: String, modifier: Modifier = Modifier, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun StatCard(title: String, modifier: Modifier = Modifier, subtitle: String? = null, info: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    // A tap on the title folds the card (and it stays as left); a long explanation moves behind an (i).
+    val (open, toggle) = com.medipote.app.ui.components.rememberFold("stat:$title")
+    val hint = listOfNotNull(info, subtitle.takeIf { com.medipote.app.ui.components.isLongHint(it) }).joinToString("\n\n").ifEmpty { null }
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column {
+            com.medipote.app.ui.components.FoldHeader(title, open, toggle, info = hint) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                subtitle?.takeIf { !com.medipote.app.ui.components.isLongHint(it) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            content()
+            if (open) content()
         }
     }
 }

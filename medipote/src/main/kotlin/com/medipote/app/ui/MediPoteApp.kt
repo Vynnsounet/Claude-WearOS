@@ -488,6 +488,9 @@ fun MediPoteApp(vm: AppViewModel) {
                 }
             },
         ) { padding ->
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.medipote.app.ui.components.LocalFolds provides com.medipote.app.ui.components.Folds(state.settings.closedFolds, vm::toggleFold),
+            ) {
             NavHost(
                 navController = nav,
                 startDestination = startDestination,
@@ -624,6 +627,7 @@ fun MediPoteApp(vm: AppViewModel) {
                                     HubSection("suivi:labs", "🧪", "Analyses"),
                                     HubSection("link:emergency", "🚑", "Fiche d'urgence") { nav.navigate("emergency") },
                                     HubSection("link:report", "📄", "Rapport médecin") { nav.navigate("report") },
+                                    HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=privacy") },
                                 ),
                             ),
                         )
@@ -637,24 +641,29 @@ fun MediPoteApp(vm: AppViewModel) {
                             HubSection("suivi:sleep", "✍️", "Noter"),
                             HubSection("stats:sleep", "📊", "Mes chiffres"),
                             HubSection("help:sleep", "💡", "Aide"),
+                            HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=sleep") },
                         )
                         val bodySections = listOf(
                             HubSection("suivi:symptoms", "🌡️", "Symptômes"),
                             HubSection("suivi:measures", "🩺", "Mesures"),
                             HubSection("stats:body", "📊", "Mes chiffres"),
+                            HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=health") },
                         )
                         val cycleSections = listOfNotNull(
                             HubSection("suivi:cycle", "✍️", "Cycle"),
                             HubSection("stats:cycle", "📊", "Mes chiffres").takeIf { com.medipote.app.domain.CycleStats.enabled(state) },
+                            HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("profile") },
                         )
                         val mindSections = listOf(
                             HubSection("mieux:softday", "💛", "Journée douce"),
                             HubSection("mind:feel", "💭", "Ressenti et soutien"),
                             HubSection("stats:mind", "📊", "Mes chiffres"),
+                            HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=mind") },
                         )
                         val habitsSections = listOf(
                             HubSection("habits:water", "💧", "Eau"),
                             HubSection("stats:habits", "📊", "Mes chiffres"),
+                            HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=reminders") },
                         )
                         val cards = listOfNotNull(
                             HubCard("suivi:sleep", "🌙", "Sommeil", HubPreviews.sleep(state, now), sections = sleepSections),
@@ -1462,6 +1471,7 @@ fun MediPoteApp(vm: AppViewModel) {
                 composable("profile") {
                     state.profile?.let { p -> ProfileScreen(p, today, onBack = { nav.popBackStack() }, onSave = vm::saveProfile, onOpenEmergency = { nav.navigate("emergency") }) }
                 }
+            }
             }
         }
 

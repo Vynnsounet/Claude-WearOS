@@ -464,6 +464,8 @@ data class Settings(
     val pins: List<String> = emptyList(),
     /** What the person opens, counted on the phone only: it orders the cards and suggests tidying the unused ones. */
     val usage: UsageStats = UsageStats(),
+    /** Sections the person folded (a chevron on a card's title): they stay folded until opened again. */
+    val closedFolds: Set<String> = emptySet(),
     /** Order the cards of each page by use (once enough days have passed). */
     val cardsByUse: Boolean = true,
     /** Show the emergency card from the app's lock screen too, without unlocking (off until the person chooses). */

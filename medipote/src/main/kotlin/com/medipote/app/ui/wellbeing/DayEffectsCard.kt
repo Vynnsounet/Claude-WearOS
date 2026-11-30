@@ -13,7 +13,10 @@ import com.medipote.app.ui.stats.StatCard
 /** « Ce qui change tes jours »: what goes with worse or better days (mood, form, energy, symptoms), or why there is nothing yet. */
 @Composable
 fun DayEffectsCard(effects: List<DayEffect>, anyNoted: Boolean) {
-    StatCard("🔍  Ce qui change tes jours") {
+    StatCard(
+        "🔍  Ce qui change tes jours",
+        info = "Ce sont des choses qui vont ensemble dans tes notes, pas des causes. Si un symptôme te pèse ou revient, parles-en à ton médecin.",
+    ) {
         if (effects.isEmpty()) {
             Text(
                 if (!anyNoted) "Note ton moral, ta forme ou tes symptômes au fil des jours : avec un peu de recul, je te montre ce qui va avec tes bons et tes moins bons jours."
@@ -28,9 +31,5 @@ fun DayEffectsCard(effects: List<DayEffect>, anyNoted: Boolean) {
                 }
             }
         }
-        Text(
-            "Ce sont des choses qui vont ensemble dans tes notes, pas des causes. Si un symptôme te pèse ou revient, parles-en à ton médecin.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

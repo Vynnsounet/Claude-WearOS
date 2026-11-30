@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.medipote.app.data.Settings
@@ -125,6 +126,36 @@ fun SettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // « Chercher un réglage » : « eau », « batterie », « sombre »… opens the right group.
+            var search by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+            androidx.compose.material3.OutlinedTextField(
+                value = search, onValueChange = { search = it }, singleLine = true,
+                label = { Text("Chercher un réglage") },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val found = remember(search) { com.medipote.app.domain.SettingsIndex.query(search) }
+            if (search.isNotBlank()) {
+                if (found.isEmpty() && search.trim().length >= 2) {
+                    Text("Aucun réglage ne correspond. Essaie un autre mot : « eau », « nuit », « batterie »…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                found.take(6).forEach { e ->
+                    Card(
+                        onClick = { openGroup = e.group; search = "" },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(e.emoji, style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.size(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(e.label, style = MaterialTheme.typography.titleSmall)
+                                Text(com.medipote.app.domain.SettingsIndex.GROUPS[e.group].orEmpty(), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
             SettingsGroup("look", "🎨", "Apparence", openGroup, { openGroup = it }) {
             SettingsCard {
                 Text("Thème", style = MaterialTheme.typography.bodyLarge)

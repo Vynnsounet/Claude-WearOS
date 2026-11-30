@@ -765,8 +765,10 @@ fun SwitchRow(label: String, checked: Boolean, modifier: Modifier = Modifier, su
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            supporting?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            // One line per setting: a long explanation sits behind an (i); a short one, or a warning, stays visible.
+            supporting?.takeIf { !com.medipote.app.ui.components.isLongHint(it) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+        supporting?.takeIf { com.medipote.app.ui.components.isLongHint(it) }?.let { com.medipote.app.ui.components.InfoButton(label, it) }
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }

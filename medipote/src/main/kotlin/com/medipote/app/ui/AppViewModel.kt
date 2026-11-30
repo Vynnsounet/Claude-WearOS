@@ -518,6 +518,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A card of a hub page was opened: counted on the phone, to order the cards and suggest tidying. */
+    /** A section folded or opened: remembered, so the page stays as the person left it. */
+    fun toggleFold(key: String) = updateSettings { it.copy(closedFolds = if (key in it.closedFolds) it.closedFolds - key else it.closedFolds + key) }
+
     /** Where the person was in each tab ("card|section"): a tab reopens there during the session. */
     val places = mutableMapOf<String, String>()
 
