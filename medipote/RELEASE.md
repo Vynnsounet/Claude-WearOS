@@ -66,6 +66,14 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.44.1 — plus de limite de 16 h entre le coucher et le réveil
+
+- Une très longue nuit (16 h, 18 h…) s'enregistre : le blocage « Plus de 16 h entre le coucher et le réveil » est supprimé. Un petit mot discret
+  demande seulement « c'est bien ça ? » au-delà de 16 h (`Sleep.longNotice`), sans rien bloquer. Seule une journée entière ou plus (24 h) est refusée.
+- Le coucher se place maintenant par rapport au réveil (`Sleep.bedtimeFor(date, coucher, réveil)`) : le dernier coucher avant le réveil, quelle que soit la durée.
+  Avant, la bascule à midi refusait certains sommeils qui commençaient le matin (par exemple 11 h → 3 h le lendemain).
+- Tests : `SleepTest` (16 h, 18 h, sommeil commencé le matin, 24 h, heures identiques).
+
 ### 1.44.0 — cigarette et vape séparées, habitudes comparées à la consommation
 
 - **Cigarettes et vape sont deux produits** (`ConsumptionKind.TOBACCO` = cigarettes, nouveau `VAPE`) : chacun son compteur, sa semaine, ses jours sans.
