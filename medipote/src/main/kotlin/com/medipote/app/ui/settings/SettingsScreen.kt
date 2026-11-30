@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.medipote.app.data.AppState
 import com.medipote.app.data.Settings
 import com.medipote.app.data.ThemeMode
 import com.medipote.app.domain.Rules
@@ -431,9 +432,18 @@ fun SettingsScreen(
                     }
                 }
                 if (c.enabled) {
+                    // The vape comes beside the cigarettes: it is shown until the person turns it off.
+                    val followed = com.medipote.app.domain.Consumptions.kinds(AppState(settings = settings))
                     com.medipote.app.data.ConsumptionKind.entries.forEach { k ->
-                        SwitchRow("${k.emoji}  ${k.label}", k in c.kinds) { on ->
-                            onChange { it.copy(consumption = it.consumption.copy(kinds = if (on) (it.consumption.kinds + k).distinct() else it.consumption.kinds - k)) }
+                        SwitchRow("${k.emoji}  ${k.label}", k in followed) { on ->
+                            onChange {
+                                val base = (com.medipote.app.domain.Consumptions.kinds(AppState(settings = it)) + if (on) listOf(k) else emptyList()).distinct()
+                                val kinds = if (on) base else base - k
+                                it.copy(consumption = it.consumption.copy(
+                                    kinds = kinds,
+                                    vape = if (k == com.medipote.app.data.ConsumptionKind.VAPE) it.consumption.vape.copy(optedOut = !on) else it.consumption.vape,
+                                ))
+                            }
                         }
                     }
                 }

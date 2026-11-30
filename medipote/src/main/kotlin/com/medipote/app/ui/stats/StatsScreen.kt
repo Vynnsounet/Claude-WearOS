@@ -573,7 +573,8 @@ private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Per
     if (followed.isNotEmpty()) {
         StatCard(
             "Mes consommations", subtitle = "Sur ${period.label}",
-            info = "Un jour où rien n'est noté compte comme un jour sans. Ce sont des chiffres, pas un jugement.",
+            info = "Un jour où rien n'est noté compte comme un jour sans. Ce sont des chiffres, pas un jugement. " +
+                "Pour la vape, la nicotine et l'équivalent en cigarettes sont des estimations (une fourchette), pas des mesures.",
         ) {
             followed.forEach { kind ->
                 val s = com.medipote.app.domain.Consumptions.summary(state, kind, today, period.days)
@@ -581,6 +582,9 @@ private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Per
                     MiniValue("${kind.emoji} ${kind.label}", "${s.total}", Modifier.weight(1f))
                     MiniValue("Jours sans", "${s.daysWithout}/${s.days}", Modifier.weight(1f))
                     MiniValue("Période d'avant", "${s.previousTotal}", Modifier.weight(1f))
+                }
+                if (kind == com.medipote.app.data.ConsumptionKind.VAPE) {
+                    com.medipote.app.domain.Consumptions.nicotineLine(s.mg)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
         }
@@ -594,6 +598,43 @@ private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Per
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else effects.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+        val habits = remember(state, today) { com.medipote.app.domain.ConsumptionHabits.effects(state, today) }
+        StatCard(
+            "Mes habitudes selon ma consommation",
+            info = "On compare l'eau, les prises à l'heure, le coucher, le lever et les siestes, les jours avec et les jours sans, le jour même et le lendemain. " +
+                "Ce sont des choses qui vont ensemble, pas des causes : une mauvaise journée peut aussi venir avant un verre. " +
+                "Rien n'est dit sans au moins 5 jours de chaque côté et un écart qui compte ; plus on compare de choses, plus un hasard peut ressembler à un lien.",
+        ) {
+            if (habits.isEmpty()) {
+                Text(
+                    "Rien de net pour l'instant. Il faut quelques semaines de notes (eau, prises, nuits) pour voir si tes habitudes changent selon ta consommation.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else habits.forEach { Text(it.sentence, style = MaterialTheme.typography.bodyMedium) }
+        }
+        val groups = remember(state) { com.medipote.app.domain.ConsumptionGroup.entries.filter { g -> g.kinds.any { it in followed } } }
+        val weekly = remember(state, today) { groups.associateWith { com.medipote.app.domain.ConsumptionHabits.weekly(state, today, it) }.filterValues { w -> w.any { it > 0 } } }
+        if (weekly.isNotEmpty()) {
+            val trend = remember(state, today) { com.medipote.app.domain.ConsumptionHabits.trend(state, today) }
+            StatCard(
+                "Semaine après semaine",
+                info = "Les 8 dernières semaines. Quand une semaine monte ou baisse, est-ce que ton moral, ton sommeil, ton eau ou tes prises à l'heure bougent aussi ? " +
+                    "On ne sait pas lequel des deux entraîne l'autre, et il faut au moins 6 semaines de notes pour le dire. Pour la nicotine, la vape compte en cigarettes équivalentes (au milieu de la fourchette).",
+            ) {
+                weekly.forEach { (g, values) ->
+                    Text("${g.emoji} ${g.label}", style = MaterialTheme.typography.titleSmall)
+                    BarChart(
+                        values = values.map { it.toFloat() },
+                        axisLabels = mapOf(0 to "il y a 8 sem.", values.lastIndex to "cette sem."),
+                        describe = { i -> (if (i == values.lastIndex) "Cette semaine" else "Il y a ${values.lastIndex - i} semaine${if (values.lastIndex - i > 1) "s" else ""}") + " · " + "%.0f".format(java.util.Locale.FRANCE, values[i]) },
+                        gridLabel = { "%.0f".format(java.util.Locale.FRANCE, it) },
+                    )
+                }
+                if (trend.isEmpty()) {
+                    Text("Pas de lien net entre les semaines pour l'instant.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else trend.forEach { Text(it.sentence, style = MaterialTheme.typography.bodyMedium) }
+            }
         }
     }
 }

@@ -383,18 +383,37 @@ data class RitualSettings(
 @Serializable
 enum class ConsumptionKind(val emoji: String, val label: String, val unit: String, val factor: String) {
     ALCOHOL("🍷", "Alcool", "verre standard", "alcohol"),
-    TOBACCO("🚬", "Tabac, vape", "cigarette ou bouffées", "nicotine"),
+    /** Cigarettes (rolled ones too). It was « tabac, vape » before 1.44: what was noted stays as cigarettes. */
+    TOBACCO("🚬", "Cigarettes", "cigarette", "nicotine"),
+    VAPE("💨", "Vape", "bouffée", "nicotine"),
     CANNABIS("🌿", "Cannabis", "prise", "cannabis"),
     OTHER("💊", "Autre", "prise", "drug"),
 }
 
-/** How many of a kind on a day (and what it is called, for « autre »). One line per day, kind and name. */
+/**
+ * How many of a kind on a day (and what it is called, for « autre »). One line per day, kind and name. For the vape, [count] is
+ * the number of puffs, [ml] the liquid noted directly, and [mg] the nicotine of both, worked out with the liquid the person
+ * had when they noted it (so changing bottle later does not rewrite the past).
+ */
 @Serializable
 data class Consumption(
     @Serializable(with = LocalDateSerializer::class) val date: LocalDate,
     val kind: ConsumptionKind,
     val name: String = "",
     val count: Int,
+    val ml: Double = 0.0,
+    val mg: Double = 0.0,
+)
+
+/** The vape's liquid and the person's device: what turns puffs into milligrams of nicotine. All of it can be changed. */
+@Serializable
+data class VapeSettings(
+    /** Nicotine strength of the liquid, in mg per ml (0 for a liquid without nicotine). */
+    val mgMl: Double = 12.0,
+    /** Liquid vaporised by one puff, in ml: it depends on the device and the power (about 0.01 to 0.05). */
+    val mlPerPuff: Double = 0.02,
+    /** The person turned the vape off: it does not come back by itself next to the cigarettes. */
+    val optedOut: Boolean = false,
 )
 
 /**
@@ -406,6 +425,7 @@ data class ConsumptionSettings(
     val enabled: Boolean = false,
     val kinds: List<ConsumptionKind> = ConsumptionKind.entries,
     @Serializable(with = LocalDateSerializer::class) val since: LocalDate? = null,
+    val vape: VapeSettings = VapeSettings(),
 )
 
 /**

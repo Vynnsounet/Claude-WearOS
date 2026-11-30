@@ -49,11 +49,11 @@ class V43ScreensTest {
         val sets = mutableListOf<Triple<ConsumptionKind, String, Int>>()
         show { ConsumptionPanel(on(listOf(ConsumptionKind.ALCOHOL, ConsumptionKind.TOBACCO)), today, { k, n, c -> sets += Triple(k, n, c) }, {}, {}) }
         compose.onNodeWithText("🍷  Alcool").assertExists()
-        compose.onNodeWithText("🚬  Tabac, vape").assertExists()
+        compose.onNodeWithText("🚬  Cigarettes").assertExists()
         compose.onNodeWithText("🌿  Cannabis").assertDoesNotExist()
         compose.onNodeWithContentDescription("Un de plus : Alcool").performClick()
         assertEquals(Triple(ConsumptionKind.ALCOHOL, "", 1), sets.single())
-        compose.onAllNodesWithText("7 jours : Rien noté · 7 jours sans").assertCountEquals(2)
+        compose.onAllNodesWithText("7 jours : Rien noté · 7 jours sans").assertCountEquals(3)
         // no « points », no « série », no verdict anywhere
         listOf("point", "série", "bravo", "trop").forEach { compose.onNodeWithText(it, substring = true, ignoreCase = true).assertDoesNotExist() }
     }

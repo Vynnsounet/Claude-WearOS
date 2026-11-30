@@ -524,9 +524,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.update { com.medipote.app.domain.Consumptions.set(it, today, kind, name, count) }
     }
 
+    /** The vape: [puffs] and/or [ml] of liquid more (or fewer) today, with the liquid and the device the person set. */
+    fun addVape(puffs: Int, ml: Double = 0.0) {
+        val today = repo.now().toLocalDate()
+        repo.update { com.medipote.app.domain.Consumptions.addVape(it, today, puffs, ml) }
+    }
+
+    fun setVape(f: (com.medipote.app.data.VapeSettings) -> com.medipote.app.data.VapeSettings) =
+        updateSettings { it.copy(consumption = it.consumption.copy(vape = f(it.consumption.vape))) }
+
     fun addConsumption(kind: com.medipote.app.data.ConsumptionKind, delta: Int = 1) {
         val today = repo.now().toLocalDate()
-        repo.update { com.medipote.app.domain.Consumptions.add(it, today, kind, "", delta) }
+        // One tap on the vape is a few puffs, not one.
+        val step = if (kind == com.medipote.app.data.ConsumptionKind.VAPE) 10 * delta else delta
+        repo.update { com.medipote.app.domain.Consumptions.add(it, today, kind, "", step) }
         _events.trySend(UiEvent.Message("${kind.emoji} Noté"))
     }
 

@@ -307,7 +307,10 @@ object DoctorReports {
         // What the person followed with the quantities, over the same days (only when they turned it on and chose to include this).
         val quantities = Consumptions.kinds(state).mapNotNull { kind ->
             val s = Consumptions.summary(state, kind, today, days)
-            if (s.total == 0) null else "${kind.label} (quantités notées)" to "${s.total} sur ${s.days} jours, ${s.daysWithout} jour${if (s.daysWithout > 1) "s" else ""} sans"
+            if (s.total == 0 && s.ml == 0.0) null
+            else if (kind == com.medipote.app.data.ConsumptionKind.VAPE) "Vape (quantités notées)" to
+                "${s.total} bouffées${Consumptions.nicotineLine(s.mg)?.let { ", $it (estimation)" } ?: ""} sur ${s.days} jours, ${s.daysWithout} jour${if (s.daysWithout > 1) "s" else ""} sans"
+            else "${kind.label} (quantités notées)" to "${s.total} sur ${s.days} jours, ${s.daysWithout} jour${if (s.daysWithout > 1) "s" else ""} sans"
         }
         if (counts.isEmpty() && quantities.isEmpty()) return null
         return ReportSection(ReportPart.SLEEP_PRIVATE.label, listOf(

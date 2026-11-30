@@ -486,6 +486,8 @@ fun MediPoteApp(vm: AppViewModel) {
                     state, today, vm::setConsumption,
                     onCall = { com.medipote.app.ui.support.dial(context, it) },
                     onSettings = { nav.navigate("settings?section=health") },
+                    onVape = vm::addVape,
+                    onVapeSettings = vm::setVape,
                 )
                 "stats:habits" -> com.medipote.app.ui.stats.SubjectStats("habits", state, now)
                 "moi:stats" -> StatsScreen(state, now, embedded = true, onOpenPrn = { nav.navigate("prn_stats/$it") }, onReport = { nav.navigate("report") }, onManageSymptoms = { nav.navigate("wellbeing_me") })

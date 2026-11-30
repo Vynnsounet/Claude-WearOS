@@ -66,6 +66,26 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.44.0 — cigarette et vape séparées, habitudes comparées à la consommation
+
+- **Cigarettes et vape sont deux produits** (`ConsumptionKind.TOBACCO` = cigarettes, nouveau `VAPE`) : chacun son compteur, sa semaine, ses jours sans.
+  Ce qui avait été noté en « tabac » reste, comme cigarettes ; qui suivait le tabac se voit proposer la vape à côté, jusqu'à ce qu'il la retire.
+- **La vape en nicotine** (`VapeSettings`, carte « Vape ») : on note des **bouffées** (−10 / −1 / +1 / +10) et/ou le **liquide utilisé** (par demi-ml).
+  Le dosage du liquide (mg/ml : 0, 3, 6, 12, 18, 20 ou une valeur précise) et le liquide par bouffée (0,01 à 0,05 ml) se règlent dans la carte.
+  nicotine = bouffées × liquide par bouffée × dosage, plus le liquide noté × dosage. La nicotine est calculée **au moment de la note**, avec le
+  liquide d'alors : changer de flacon ne réécrit pas le passé.
+- **Équivalent en cigarettes, toujours en fourchette et avec ≈** (une cigarette fait absorber environ 1 à 2 mg) : « ≈ 12 mg de nicotine, soit ≈ 6 à 12
+  cigarettes ». Un ⓘ dit que c'est une estimation (appareil, puissance, type de liquide) qui peut varier du simple au double. Pas de verdict.
+- Cigarettes et vape partagent le facteur « nicotine » de Ma soirée : retirer la vape garde le facteur tant qu'il reste des cigarettes.
+- **Habitudes selon la consommation** (`ConsumptionHabits`) : pour chaque produit suivi, ce qui change dans l'eau, les prises à l'heure, l'heure du
+  coucher, l'heure du lever et les siestes, **le jour même et le lendemain**, « avec » et « beaucoup » (3 verres ou plus, ou le quart le plus fort).
+  Minimum 5 jours de chaque côté et un écart qui compte (300 ml d'eau, 15 points de prises à l'heure, 30 min, 0,4 sieste) ; au plus 3 résultats par produit
+  et 6 en tout. La nicotine compte en cigarettes, la vape au milieu de la fourchette.
+- **Semaine après semaine** : 8 semaines en barres par produit, et les liens entre semaines (moral, sommeil, eau, prises à l'heure) quand il y a au moins
+  6 semaines et un lien net (r ≥ 0,55). Dit toujours « ça va ensemble », jamais « ça cause ».
+- Ma période, rapport du médecin (si la partie est cochée) et « + Noter » (+10 bouffées) suivent.
+- Tests : `V44Test` (séparation, migration, mg et équivalent, flacon, retrait, facteur partagé, comparaisons, semaines), `V44ScreensTest`.
+
 ### 1.43.0 — suivre ses consommations, si on le veut
 
 Pour qui veut en garder trace, sans pression : alcool, tabac ou vape, cannabis, autres produits (avec leur nom).

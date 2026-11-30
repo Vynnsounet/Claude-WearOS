@@ -165,7 +165,7 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                 BackRow("Une consommation") { page = QuickPage.MAIN }
                 com.medipote.app.domain.Consumptions.kinds(state).filter { it != com.medipote.app.data.ConsumptionKind.OTHER }.forEach { k ->
                     val n = com.medipote.app.domain.Consumptions.totalOn(state, today, k)
-                    QuickRow(k.emoji, "+1 ${k.label.lowercase()}", "Aujourd'hui : $n") { done { actions.onConsumption(k) } }
+                    QuickRow(k.emoji, if (k == com.medipote.app.data.ConsumptionKind.VAPE) "+10 bouffées" else "+1 ${k.label.lowercase()}", "Aujourd'hui : $n") { done { actions.onConsumption(k) } }
                 }
                 QuickRow("➕", "Un autre produit, ou plusieurs d'un coup", null) { done(actions.onOpenConsumptions) }
             }

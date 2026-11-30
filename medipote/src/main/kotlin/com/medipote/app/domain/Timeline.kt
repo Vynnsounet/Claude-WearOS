@@ -92,13 +92,17 @@ object Timeline {
         }
         // What the person chose to follow, week by week (only weeks with something noted; never a verdict).
         Consumptions.kinds(state).forEach { kind ->
-            val byWeek = state.consumptions.filter { it.kind == kind && inRange(it.date) && it.count > 0 }
+            val byWeek = state.consumptions.filter { it.kind == kind && inRange(it.date) && (it.count > 0 || it.ml > 0.0) }
                 .groupBy { it.date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) }
             byWeek.forEach { (monday, lines) ->
                 val total = lines.sumOf { it.count }
                 val days = lines.map { it.date }.distinct().size
+                val what = if (kind == com.medipote.app.data.ConsumptionKind.VAPE) {
+                    val mg = lines.sumOf { it.mg }
+                    "Vape : ${if (total > 0) "$total bouffées" else "du liquide"}" + (Consumptions.equivalentText(mg)?.let { " ($it)" } ?: "")
+                } else "${kind.label} : $total"
                 out += TimelineEvent(
-                    maxOf(monday, from), EventKind.HABIT, kind.emoji, "${kind.label} : $total",
+                    maxOf(monday, from), EventKind.HABIT, kind.emoji, what,
                     "semaine du ${monday.format(DAY)} · $days jour${if (days > 1) "s" else ""} noté${if (days > 1) "s" else ""}",
                 )
             }

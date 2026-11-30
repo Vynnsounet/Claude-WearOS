@@ -455,6 +455,13 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Cigarette, vape et habitudes (1.44)
+
+**Cigarettes** et **vape** sont séparées. Pour la vape, tu notes des bouffées et/ou le liquide utilisé, et tu indiques le dosage de ton liquide
+(mg/ml) : l'appli calcule la nicotine et l'équivalent en cigarettes, **en fourchette** (≈ 6 à 12), jamais comme une mesure. Et dans Mes chiffres, elle
+regarde si tes **habitudes changent selon ta consommation** (eau, prises à l'heure, coucher, lever, siestes, le jour même et le lendemain) et ce qui bouge
+**semaine après semaine**, avec des minimums de jours, sans jamais parler de cause.
+
 ## Suivre ses consommations, si on le veut (1.43)
 
 Alcool, tabac ou vape, cannabis, autres : **caché tant qu'on ne l'active pas** (Paramètres › Mesures de santé › Habitudes). Un compteur du

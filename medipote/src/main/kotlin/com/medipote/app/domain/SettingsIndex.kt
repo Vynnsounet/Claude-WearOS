@@ -32,7 +32,7 @@ object SettingsIndex {
         SettingEntry("sleep", "🌆", "Un seul rappel en fin de journée", listOf("fin de journée", "noter ma journée", "rappel du soir", "un seul rappel", "soir")),
         SettingEntry("sleep", "✨", "Rituels du matin et du soir, récap de la semaine", listOf("rituel", "récap", "dimanche", "semaine")),
         SettingEntry("health", "🩺", "Mesures de santé à suivre", listOf("tension", "poids", "pouls", "glycémie", "température", "saturation", "mesure")),
-        SettingEntry("health", "🍃", "Suivre mes consommations", listOf("alcool", "tabac", "cigarette", "vape", "cannabis", "consommation", "verres", "habitudes", "boire")),
+        SettingEntry("health", "🍃", "Suivre mes consommations", listOf("alcool", "tabac", "cigarette", "vape", "nicotine", "e-cigarette", "liquide", "cannabis", "consommation", "verres", "habitudes", "boire")),
         SettingEntry("privacy", "🔒", "Verrouillage de l'appli", listOf("code", "empreinte", "verrouiller", "sécurité", "pin")),
         SettingEntry("privacy", "🚑", "Fiche d'urgence sur l'écran verrouillé", listOf("urgence", "écran verrouillé", "secours")),
         SettingEntry("privacy", "💾", "Sauvegarde et restauration", listOf("sauvegarde", "exporter", "restaurer", "changer de téléphone", "mot de passe", "chiffrer")),
