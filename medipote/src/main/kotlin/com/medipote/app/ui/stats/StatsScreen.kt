@@ -568,6 +568,28 @@ private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Per
     } else {
         StatCard("Hydratation") { Text("Note ce que tu bois : la moyenne et l'objectif apparaîtront ici.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+    // The drinks other than water: the sugar and the energy of what was drunk (never the food), as a reference and not a score.
+    val noted = (0 until period.days).map { today.minusDays(it.toLong()) }.filter { com.medipote.app.domain.Beverages.anyNoted(state, it) }
+    val other = noted.map { com.medipote.app.domain.Beverages.totals(state, it) }.filter { t -> t.ml > 0 }
+    if (other.any { it.kcal > 0.0 || it.caffeineMg > 0.0 || it.sugars > 0.0 }) {
+        val n = other.size
+        val sugar = other.sumOf { it.freeSugars } / n
+        val high = other.count { it.freeSugars >= com.medipote.app.domain.Beverages.WHO_FREE_SUGAR_G }
+        StatCard(
+            "Mes boissons", subtitle = "Sur ${period.label}",
+            info = "Seulement les jours où tu as noté des boissons, et seulement ce que tu as bu : pas ton alimentation. " + com.medipote.app.domain.Beverages.WHO_TEXT +
+                " Quand ça va avec tes nuits, ton moral ou ta forme, ça apparaît dans « Ce qui change tes nuits » et « Ce qui change tes jours ».",
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MiniValue("Sucres libres par jour", com.medipote.app.domain.Beverages.grams(sugar), Modifier.weight(1f))
+                MiniValue("Jours à 50 g ou plus", "$high/$n", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MiniValue("Énergie par jour", "${(other.sumOf { it.kcal } / n).toInt()} kcal", Modifier.weight(1f))
+                MiniValue("Caféine par jour", "${(other.sumOf { it.caffeineMg } / n).toInt()} mg", Modifier.weight(1f))
+            }
+        }
+    }
     // What the person chose to follow: totals and days without, nothing scored.
     val followed = com.medipote.app.domain.Consumptions.kinds(state)
     if (followed.isNotEmpty()) {

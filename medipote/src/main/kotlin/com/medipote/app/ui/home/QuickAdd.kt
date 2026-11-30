@@ -59,6 +59,7 @@ data class QuickAddActions(
     val onEvening: () -> Unit = {},
     val onConsumption: (com.medipote.app.data.ConsumptionKind) -> Unit = {},
     val onOpenConsumptions: () -> Unit = {},
+    val onOtherDrink: () -> Unit = {},
 )
 
 enum class QuickPage { MAIN, PRN, PRODUCT, MEASURE, NAP, HABIT }
@@ -113,6 +114,7 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                 val followed = com.medipote.app.domain.Consumptions.kinds(state)
                 if (followed.isNotEmpty()) QuickRow("🍃", "Une consommation", followed.joinToString(", ") { it.label.lowercase() }, more = true) { page = QuickPage.HABIT }
                 QuickRow("🌆", "Ma soirée", "Café, repas, écrans… ce qui change mes nuits", onClick = { done(actions.onEvening) })
+                QuickRow("🥤", "Une autre boisson", "Soda, jus, café, lait… avec son sucre", onClick = { done(actions.onOtherDrink) })
                 QuickRow("💧", "Un verre d'eau", "${com.medipote.app.domain.Water.progress(com.medipote.app.domain.Water.ml(entry, state.settings.water), com.medipote.app.domain.Water.goalMl(state.settings.water))} aujourd'hui", onClick = { done(actions.onWater) })
                 if (menstruating) {
                     QuickRow(

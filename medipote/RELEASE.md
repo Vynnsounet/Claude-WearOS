@@ -66,6 +66,27 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.45.0 — mes boissons : banque, étiquette, eau contenue, sucre
+
+- **Banque de boissons** (`Beverages.BANK`, 28 boissons génériques, sans marques) avec leurs valeurs typiques pour 100 ml : eau, tisane, thé, café, expresso,
+  sodas (sucrés et sans sucre), thé glacé, jus, nectar, smoothie, sirop, laits (entier, demi-écrémé, écrémé, soja, avoine), chocolat chaud, boissons
+  énergisantes, boisson de l'effort, bière, vin. Chacune a ses tailles usuelles (canette 33 cl, verre 25 cl, expresso 3 cl…) et une autre quantité en ml.
+  Une carte dit ce que contient la portion (kcal, sucres libres, morceaux de sucre, eau) **avant** de l'ajouter.
+- **Mes boissons** : on décrit sa boisson comme une étiquette, pour 100 ml : énergie, matières grasses (dont saturées), glucides (dont sucres), protéines, sel,
+  et si on veut la part d'eau et la caféine. Le reste compte pour 0 ; la part d'eau, si elle manque, est déduite (ce qui n'est ni gras, ni glucide, ni protéine,
+  ni sel). Modifiable ; « ranger » la met de côté sans changer ce qui a été bu avec (`CustomDrink`, `WaterSettings.customDrinks`).
+- **L'eau contenue** (`Water.ml`) : chaque boisson compte pour l'eau qu'elle contient (un soda de 33 cl ≈ 29 cl), l'alcool pour rien, une boisson chaude seulement
+  si on l'a choisi ; réglage « ne compter que l'eau et les tisanes ». **Les points de l'eau** (`Water.rewardMl`) restent pour l'eau, les tisanes, le thé et le
+  café sans sucre : un soda n'en rapporte jamais. Ce qui avait été noté avant est de l'eau (`Drink.kind` vaut « water » par défaut).
+- **Le jour en nutriments** (`Beverages.totals`) : eau contenue, sucres libres en g et en morceaux (5 g), énergie, matières grasses (dont saturées), glucides (dont
+  sucres), protéines, sel, caféine. Repère de l'OMS (moins de 10 % de l'énergie en sucres libres, environ 50 g ; 25 g pour un bénéfice de plus) donné comme un repère. Les sucres
+  libres sont les ajoutés et ceux des jus et sirops, pas le lactose du lait. **Seulement les boissons** : rien sur l'alimentation, et le texte le dit.
+- **Le lien avec le reste** : « beaucoup de sucre dans les boissons » (50 g ou plus) est un facteur automatique des nuits (`auto_sugar`) et des jours (`sugar_high`) :
+  « Ce qui change tes nuits » et « Ce qui change tes jours » le comparent comme les autres, avec les mêmes minimums de jours.
+- Mes chiffres › Habitudes : sucres libres par jour, jours à 50 g ou plus, énergie et caféine par jour. « + Noter » : « Une autre boisson ». La recherche trouve « soda », « sucre »…
+- L'alcool des boissons (bière, vin) reste dans ses compteurs à lui : rien n'est doublé.
+- Tests : `V45Test` (banque, eau contenue, anciennes sauvegardes, nutriments, points, boissons perso, facteur sucre, comparaison des nuits), `V45ScreensTest`.
+
 ### 1.44.1 — plus de limite de 16 h entre le coucher et le réveil
 
 - Une très longue nuit (16 h, 18 h…) s'enregistre : le blocage « Plus de 16 h entre le coucher et le réveil » est supprimé. Un petit mot discret

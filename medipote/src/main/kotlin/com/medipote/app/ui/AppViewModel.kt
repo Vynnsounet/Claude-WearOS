@@ -267,6 +267,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Notes a drink of [ml] today, from the water card. */
     fun addDrink(ml: Int, hot: Boolean = false) = water { s -> com.medipote.app.domain.Game.addDrink(s, ml, repo.now(), hot = hot) }
 
+    /** Notes [ml] of the drink [kind] of the bank or of the person's own: plain water earns its points, the other drinks earn none. */
+    fun addBeverage(kind: String, ml: Int) {
+        if (kind == "water") addDrink(ml) else repo.update { com.medipote.app.domain.Beverages.add(it, kind, ml, repo.now()) }
+    }
+
+    fun saveCustomDrink(drink: com.medipote.app.data.CustomDrink) = repo.update { com.medipote.app.domain.Beverages.saveCustom(it, drink) }
+
+    fun archiveCustomDrink(id: String) = repo.update { com.medipote.app.domain.Beverages.archiveCustom(it, id) }
+
+    fun setPureOnly(on: Boolean) = updateSettings { it.copy(water = it.water.copy(pureOnly = on)) }
+
     fun removeDrink(index: Int) = water { s -> com.medipote.app.domain.Game.removeDrink(s, index, repo.now()) }
 
     fun undoDrink() = water { s -> com.medipote.app.domain.Game.undoDrink(s, repo.now()) }

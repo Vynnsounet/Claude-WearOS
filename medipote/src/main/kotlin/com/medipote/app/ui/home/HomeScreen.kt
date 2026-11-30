@@ -985,8 +985,10 @@ internal fun WaterCard(
                         drinks.forEachIndexed { i, d ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "${d.at.format(com.medipote.app.ui.components.hourMinute)} · ${if (d.hot) "☕ " else ""}${d.ml} ml" +
-                                        if (d.hot && !settings.countHotDrinks) " (non compté)" else "",
+                                    com.medipote.app.domain.Beverages.find(settings, d.kind).let { b ->
+                                        "${d.at.format(com.medipote.app.ui.components.hourMinute)} · ${if (b != null && b.id != "water") "${b.emoji} ${b.label} · " else if (d.hot) "☕ " else ""}${d.ml} ml" +
+                                            if (com.medipote.app.domain.Beverages.counted(settings, d) == 0.0) " (non compté)" else ""
+                                    },
                                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                                 )
                                 androidx.compose.material3.IconButton(onClick = { onRemove(i) }) { Icon(Icons.Rounded.Close, "Retirer cette boisson") }

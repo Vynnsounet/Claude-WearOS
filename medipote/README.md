@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Mes boissons : banque, étiquette, sucre (1.45)
+
+Dans Suivi › Habitudes › **Boissons** : une banque de boissons courantes (sodas, jus, laits, café, énergisantes, bière…) avec leurs valeurs typiques, ou **ta boisson**
+décrite comme une étiquette (énergie, matières grasses dont saturées, glucides dont sucres, protéines, sel, pour 100 ml). Tu notes combien tu as bu : l'appli donne l'**eau
+contenue**, les **sucres libres** (en g et en morceaux), l'énergie, le sel, la caféine, et regarde si ça va avec tes nuits ou ton moral. Seulement les boissons, pas ton alimentation.
+
 ## Cigarette, vape et habitudes (1.44)
 
 **Cigarettes** et **vape** sont séparées. Pour la vape, tu notes des bouffées et/ou le liquide utilisé, et tu indiques le dosage de ton liquide
