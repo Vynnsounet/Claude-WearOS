@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-enum class EventKind { TREATMENT_START, TREATMENT_END, DOSE_CHANGE, LAB, APPOINTMENT, ILLNESS, BLANK_NIGHT, HARD_STRETCH, PERIOD }
+enum class EventKind { TREATMENT_START, TREATMENT_END, DOSE_CHANGE, LAB, APPOINTMENT, ILLNESS, BLANK_NIGHT, HARD_STRETCH, PERIOD, HABIT }
 
 /** One thing that happened: a treatment began or changed, a blood test, an illness, a hard stretch… */
 data class TimelineEvent(
@@ -89,6 +89,19 @@ object Timeline {
         close()
         state.profile?.cycle?.takeIf { state.profile.menstruating }?.periodStarts?.filter { inRange(it) }?.forEach {
             out += TimelineEvent(it, EventKind.PERIOD, "🌸", "Début des règles")
+        }
+        // What the person chose to follow, week by week (only weeks with something noted; never a verdict).
+        Consumptions.kinds(state).forEach { kind ->
+            val byWeek = state.consumptions.filter { it.kind == kind && inRange(it.date) && it.count > 0 }
+                .groupBy { it.date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) }
+            byWeek.forEach { (monday, lines) ->
+                val total = lines.sumOf { it.count }
+                val days = lines.map { it.date }.distinct().size
+                out += TimelineEvent(
+                    maxOf(monday, from), EventKind.HABIT, kind.emoji, "${kind.label} : $total",
+                    "semaine du ${monday.format(DAY)} · $days jour${if (days > 1) "s" else ""} noté${if (days > 1) "s" else ""}",
+                )
+            }
         }
         return out.sortedWith(compareByDescending<TimelineEvent> { it.date }.thenBy { it.kind.ordinal })
     }

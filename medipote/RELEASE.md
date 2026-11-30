@@ -66,6 +66,30 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.43.0 — suivre ses consommations, si on le veut
+
+Pour qui veut en garder trace, sans pression : alcool, tabac ou vape, cannabis, autres produits (avec leur nom).
+
+- **Caché par défaut** : rien n'apparaît tant qu'on ne l'a pas activé (Paramètres › Mesures de santé › Habitudes, ou le petit lien
+  « Suivre aussi d'autres habitudes ? » sous l'eau). On choisit ce qu'on suit. Activer le suivi allume aussi les facteurs « Substances » de
+  Ma soirée, pour que les comparaisons fonctionnent (`Settings.consumption`, `AppState.consumptions`).
+- **Suivi › Habitudes › Mes consommations** (`ConsumptionPanel`) : une carte par produit, un compteur du jour (− / +), la semaine en clair
+  (« 6 verres · 3 jours sans ») ; pour l'alcool, un ⓘ explique le verre standard et le repère de santé publique (10 par semaine, 2 par jour,
+  des jours sans), sans couleur ni verdict. **Pas de points, pas de série, pas de score** ; un jour sans note compte comme un jour sans
+  (depuis le jour où le suivi a été activé).
+- **Lien avec les nuits et les jours** : chaque quantité alimente « Ma soirée » (`alcohol=little/lots`, `nicotine`, `cannabis`, `drug`), donc
+  « Ce qui change tes nuits » et « Ce qui change tes jours » comparent sans rien retaper, avec le même seuil minimum de jours.
+  `Consumptions.effects` en extrait les phrases (jamais comme des causes), montrées dans Habitudes › Mes chiffres.
+- **Ma période** : une ligne par semaine notée (`EventKind.HABIT`).
+- **Rapport du médecin** : seulement si la partie « Sommeil : facteurs plus personnels » est cochée, avec les quantités et les jours sans.
+- **Avec tes traitements** : notes générales (alcool et somnifères / metformine / paracétamol, tabac et pilule à œstrogènes, cannabis et
+  médicaments qui endorment), derrière un ⓘ qui rappelle de les faire relire par un pharmacien.
+- **Besoin d'en parler ?** : Tabac Info Service 39 89, Alcool Info Service 0 980 980 930, Drogues Info Service 0 800 23 13 13 : seulement
+  quand on appuie.
+- « + Noter » : une consommation en deux appuis ; Noter ma journée : un lien vers Mes consommations quand elles sont suivies.
+- **Correction** : le conseil d'horaire du zolpidem et du zopiclone remplaçait leur avertissement sur l'alcool ; les deux s'affichent maintenant.
+- Tests : `V43Test` (compteurs, lien avec Ma soirée, jours sans, notes, comparaisons, frise, rapport), `V43ScreensTest`.
+
 ### 1.42.0 — « + Noter » partout, « Noter ma journée », un seul rappel du soir
 
 - **« + Noter » sur tous les onglets** (Soins, Suivi, Bilan, Moi), comme sur l'accueil : humeur, médicament « si besoin », nuit, sieste,

@@ -379,6 +379,35 @@ data class RitualSettings(
     val weeklyRecap: Boolean = true,
 )
 
+/** What a person may follow, if they choose to: each kind has its own unit and the factor of « Ma soirée » it feeds. */
+@Serializable
+enum class ConsumptionKind(val emoji: String, val label: String, val unit: String, val factor: String) {
+    ALCOHOL("🍷", "Alcool", "verre standard", "alcohol"),
+    TOBACCO("🚬", "Tabac, vape", "cigarette ou bouffées", "nicotine"),
+    CANNABIS("🌿", "Cannabis", "prise", "cannabis"),
+    OTHER("💊", "Autre", "prise", "drug"),
+}
+
+/** How many of a kind on a day (and what it is called, for « autre »). One line per day, kind and name. */
+@Serializable
+data class Consumption(
+    @Serializable(with = LocalDateSerializer::class) val date: LocalDate,
+    val kind: ConsumptionKind,
+    val name: String = "",
+    val count: Int,
+)
+
+/**
+ * Following one's consumption is off until the person turns it on, and only the kinds they chose are shown. No points, no streak,
+ * no score: only what was noted, the totals and the days without. [since] is the day it was turned on (« days without » start there).
+ */
+@Serializable
+data class ConsumptionSettings(
+    val enabled: Boolean = false,
+    val kinds: List<ConsumptionKind> = ConsumptionKind.entries,
+    @Serializable(with = LocalDateSerializer::class) val since: LocalDate? = null,
+)
+
 /**
  * One single reminder at the end of the day, which replaces the evening ritual and the « doucement vers la nuit » words:
  * it opens « Noter ma journée ». Off until the person asks for it.

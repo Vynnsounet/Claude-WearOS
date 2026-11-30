@@ -36,9 +36,12 @@ object Precautions {
         put("amiodarone", listOf("☀️|Protège-toi du soleil."))
         put("lithium", listOf("💧|Bois régulièrement.", "⚠️|Pas d'anti-inflammatoire sans l'avis de ton médecin."))
         SEDATING.forEach { put(it, listOf("🍷|L'alcool renforce la somnolence : évite-le.")) }
-        listOf("zolpidem", "zopiclone").forEach { put(it, listOf("🌙|Juste avant de te coucher, quand tu peux dormir toute la nuit.")) }
+        // Added to the alcohol warning above, not instead of it.
+        listOf("zolpidem", "zopiclone").forEach { put(it, get(it).orEmpty() + "🌙|Juste avant de te coucher, quand tu peux dormir toute la nuit.") }
         listOf("levonorgestrel_ee", "desogestrel").forEach { put(it, listOf("🤢|Un vomissement ou une forte diarrhée peut gêner l'efficacité : demande conseil à ton pharmacien.", "🌿|Le millepertuis (tisanes, compléments) réduit son efficacité.")) }
     }
+
+    fun isSedating(drugId: String?): Boolean = drugId in SEDATING
 
     /** What to know about [drugId] alone. */
     fun notes(drugId: String?): List<Precaution> = NOTES[drugId].orEmpty().map { line ->

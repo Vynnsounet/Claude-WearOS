@@ -568,6 +568,34 @@ private fun HabitsStats(state: AppState, today: java.time.LocalDate, period: Per
     } else {
         StatCard("Hydratation") { Text("Note ce que tu bois : la moyenne et l'objectif apparaîtront ici.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+    // What the person chose to follow: totals and days without, nothing scored.
+    val followed = com.medipote.app.domain.Consumptions.kinds(state)
+    if (followed.isNotEmpty()) {
+        StatCard(
+            "Mes consommations", subtitle = "Sur ${period.label}",
+            info = "Un jour où rien n'est noté compte comme un jour sans. Ce sont des chiffres, pas un jugement.",
+        ) {
+            followed.forEach { kind ->
+                val s = com.medipote.app.domain.Consumptions.summary(state, kind, today, period.days)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MiniValue("${kind.emoji} ${kind.label}", "${s.total}", Modifier.weight(1f))
+                    MiniValue("Jours sans", "${s.daysWithout}/${s.days}", Modifier.weight(1f))
+                    MiniValue("Période d'avant", "${s.previousTotal}", Modifier.weight(1f))
+                }
+            }
+        }
+        val effects = remember(state, today) { com.medipote.app.domain.Consumptions.effects(state, today) }
+        StatCard(
+            "Ce qui va avec", info = "Ce sont des choses qui vont ensemble dans tes notes, pas des causes. Rien n'est dit sans assez de nuits et de jours de chaque côté.",
+        ) {
+            if (effects.isEmpty()) {
+                Text(
+                    "Rien de net pour l'instant : il faut quelques semaines de notes (nuits, humeur, soirées) pour comparer.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else effects.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
 }
 
 /** Mood, physical shape and the small victories of hard days. */

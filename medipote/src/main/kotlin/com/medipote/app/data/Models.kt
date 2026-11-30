@@ -61,6 +61,8 @@ data class AppState(
     val energyLog: Map<String, Int> = emptyMap(),
     /** « Ma soirée »: what the evening of each day held (ISO date → factors), read with the night that follows. */
     val evenings: Map<String, List<String>> = emptyMap(),
+    /** What the person chose to follow (alcohol, tobacco…): quantities per day. Empty unless they turned it on. */
+    val consumptions: List<Consumption> = emptyList(),
     /** Blood test values, newest first. */
     val labs: List<LabResult> = emptyList(),
     /** Things to do from time to time (dentist, blood test…). */
@@ -455,6 +457,7 @@ data class Settings(
     val seasons: SeasonSettings = SeasonSettings(),
     val rituals: RitualSettings = RitualSettings(),
     val dayEnd: DayEndSettings = DayEndSettings(),
+    val consumption: ConsumptionSettings = ConsumptionSettings(),
     val wellbeing: WellbeingSettings = WellbeingSettings(),
     val quiet: QuietHours = QuietHours(),
     /** The first-run tour has been shown (or skipped). */

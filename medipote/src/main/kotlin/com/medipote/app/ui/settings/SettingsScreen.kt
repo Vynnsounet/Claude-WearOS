@@ -414,6 +414,31 @@ fun SettingsScreen(
                 }
             }
 
+            SectionTitle("Habitudes")
+            SettingsCard {
+                val c = settings.consumption
+                SwitchRow(
+                    "Suivre mes consommations", c.enabled,
+                    supporting = "Alcool, tabac, cannabis, autres : ce que tu notes, les totaux de la semaine et les jours sans. Sans points, sans série, sans score. " +
+                        "Ça rejoint « Ma soirée » pour voir ce qui va avec tes nuits et tes jours. Rien n'est partagé, et rien ne va dans le rapport du médecin sans ton accord.",
+                ) { on ->
+                    onChange {
+                        it.copy(
+                            consumption = it.consumption.copy(enabled = on, since = it.consumption.since ?: java.time.LocalDate.now()),
+                            // The comparison with the nights and the days shows substances only once they are turned on.
+                            sleep = if (on) it.sleep.copy(sensitiveFactors = true) else it.sleep,
+                        )
+                    }
+                }
+                if (c.enabled) {
+                    com.medipote.app.data.ConsumptionKind.entries.forEach { k ->
+                        SwitchRow("${k.emoji}  ${k.label}", k in c.kinds) { on ->
+                            onChange { it.copy(consumption = it.consumption.copy(kinds = if (on) (it.consumption.kinds + k).distinct() else it.consumption.kinds - k)) }
+                        }
+                    }
+                }
+            }
+
             }
 
             SettingsGroup("privacy", "🔒", "Confidentialité et sauvegarde", openGroup, { openGroup = it }) {

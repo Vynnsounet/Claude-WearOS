@@ -43,7 +43,7 @@ object Subjects {
         "suivi:body" to listOf("suivi:symptoms", "suivi:measures", "stats:body"),
         "suivi:cycle" to listOf("suivi:cycle", "stats:cycle"),
         "suivi:mind" to listOf("mieux:softday", "mind:feel", "stats:mind"),
-        "suivi:habits" to listOf("habits:water", "stats:habits"),
+        "suivi:habits" to listOf("habits:water", "habits:consumption", "stats:habits"),
         "suivi:journal" to listOf("suivi:journal", "suivi:calendar"),
         "moi:companion" to listOf("moi:shop", "moi:badges"),
     )
@@ -100,6 +100,7 @@ object Subjects {
         "mieux:softday" -> "💛" to "Journée douce"
         "mind:feel" -> "💭" to "Ressenti et soutien"
         "habits:water" -> "💧" to "Eau"
+        "habits:consumption" -> "🍃" to "Mes consommations"
         "moi:shop" -> "🛍️" to "Boutique"
         "moi:badges" -> "🏅" to "Badges et défis"
         else -> when {

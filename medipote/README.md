@@ -455,6 +455,13 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Suivre ses consommations, si on le veut (1.43)
+
+Alcool, tabac ou vape, cannabis, autres : **caché tant qu'on ne l'active pas** (Paramètres › Mesures de santé › Habitudes). Un compteur du
+jour, la semaine en clair et les jours sans, **sans points, sans série, sans score**. Les quantités rejoignent « Ma soirée » pour voir ce qui va
+avec les nuits et les jours, apparaissent sur Ma période, et ne vont dans le rapport du médecin que si on le coche. Des notes avec les
+traitements (à faire relire par un pharmacien) et, seulement sur demande, les numéros d'écoute (Tabac, Alcool, Drogues Info Service).
+
 ## Noter, partout et en une fois (1.42)
 
 - Le bouton **« + Noter »** est sur chaque onglet : on peut noter sa nuit, son eau, une humeur, un symptôme… sans retourner à l'accueil.

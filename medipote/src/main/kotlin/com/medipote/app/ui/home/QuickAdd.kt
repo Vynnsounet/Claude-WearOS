@@ -57,9 +57,11 @@ data class QuickAddActions(
     val onSoftDay: () -> Unit = {},
     val onNoteDay: () -> Unit = {},
     val onEvening: () -> Unit = {},
+    val onConsumption: (com.medipote.app.data.ConsumptionKind) -> Unit = {},
+    val onOpenConsumptions: () -> Unit = {},
 )
 
-enum class QuickPage { MAIN, PRN, PRODUCT, MEASURE, NAP }
+enum class QuickPage { MAIN, PRN, PRODUCT, MEASURE, NAP, HABIT }
 
 /** The "+ Noter" button of the home screen and its panel. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,6 +110,8 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                     "😴", if (napRunning) "Terminer ma sieste" else "Une sieste",
                     if (napRunning) "Elle est en cours" else null, more = !napRunning,
                 ) { if (napRunning) done(actions.onNapWake) else page = QuickPage.NAP }
+                val followed = com.medipote.app.domain.Consumptions.kinds(state)
+                if (followed.isNotEmpty()) QuickRow("🍃", "Une consommation", followed.joinToString(", ") { it.label.lowercase() }, more = true) { page = QuickPage.HABIT }
                 QuickRow("🌆", "Ma soirée", "Café, repas, écrans… ce qui change mes nuits", onClick = { done(actions.onEvening) })
                 QuickRow("💧", "Un verre d'eau", "${com.medipote.app.domain.Water.progress(com.medipote.app.domain.Water.ml(entry, state.settings.water), com.medipote.app.domain.Water.goalMl(state.settings.water))} aujourd'hui", onClick = { done(actions.onWater) })
                 if (menstruating) {
@@ -156,6 +160,14 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                 BackRow("Une sieste") { page = QuickPage.MAIN }
                 QuickRow("▶️", "Je m'endors maintenant", "Un minuteur compte la sieste") { done(actions.onNapStart) }
                 QuickRow("✍️", "Noter une sieste déjà faite", null) { done(actions.onNapLog) }
+            }
+            QuickPage.HABIT -> {
+                BackRow("Une consommation") { page = QuickPage.MAIN }
+                com.medipote.app.domain.Consumptions.kinds(state).filter { it != com.medipote.app.data.ConsumptionKind.OTHER }.forEach { k ->
+                    val n = com.medipote.app.domain.Consumptions.totalOn(state, today, k)
+                    QuickRow(k.emoji, "+1 ${k.label.lowercase()}", "Aujourd'hui : $n") { done { actions.onConsumption(k) } }
+                }
+                QuickRow("➕", "Un autre produit, ou plusieurs d'un coup", null) { done(actions.onOpenConsumptions) }
             }
             QuickPage.MEASURE -> {
                 BackRow("Une mesure") { page = QuickPage.MAIN }

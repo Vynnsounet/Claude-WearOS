@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,11 +29,13 @@ import java.time.LocalDateTime
 
 /** Water, drink by drink: the one place where it is detailed (home only shows the day's total). */
 @Composable
-fun WaterPanel(state: AppState, now: LocalDateTime, onAddDrink: (Int, Boolean) -> Unit, onRemoveDrink: (Int) -> Unit) {
+fun WaterPanel(state: AppState, now: LocalDateTime, onAddDrink: (Int, Boolean) -> Unit, onRemoveDrink: (Int) -> Unit, onFollowMore: (() -> Unit)? = null) {
     val water = state.settings.water
     val entry = Water.normalized(state.entryFor(now.toLocalDate()), water)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WaterCard(Water.ml(entry, water), Water.goalMl(water), entry.drinks, water, onAddDrink, onRemoveDrink)
+        // Discreet: following other habits (alcohol, tobacco…) is there for whoever wants it, hidden until turned on.
+        onFollowMore?.let { TextButton(onClick = it, modifier = Modifier.fillMaxWidth()) { Text("Suivre aussi d'autres habitudes ?") } }
     }
 }
 

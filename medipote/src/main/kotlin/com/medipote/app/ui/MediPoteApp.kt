@@ -321,6 +321,8 @@ fun MediPoteApp(vm: AppViewModel) {
             onSymptoms = { nav.navigate("symptoms") },
             onSoftDay = { nav.navigate("softday") },
             onNoteDay = { nav.navigate("note_day") },
+            onConsumption = { vm.addConsumption(it) },
+            onOpenConsumptions = { nav.navigate("suivi?card=suivi:habits&section=habits:consumption") { popUpTo("home") } },
             onEvening = { nav.navigate("suivi?card=suivi:sleep") { popUpTo("home") } },
         )
 
@@ -476,7 +478,15 @@ fun MediPoteApp(vm: AppViewModel) {
                     mineSubtitle = HubPreviews.me(state),
                 )
                 "stats:mind" -> com.medipote.app.ui.stats.SubjectStats("mind", state, now)
-                "habits:water" -> com.medipote.app.ui.subjects.WaterPanel(state, now, vm::addDrink, vm::removeDrink)
+                "habits:water" -> com.medipote.app.ui.subjects.WaterPanel(
+                    state, now, vm::addDrink, vm::removeDrink,
+                    onFollowMore = { nav.navigate("settings?section=health") }.takeIf { !com.medipote.app.domain.Consumptions.enabled(state) },
+                )
+                "habits:consumption" -> com.medipote.app.ui.habits.ConsumptionPanel(
+                    state, today, vm::setConsumption,
+                    onCall = { com.medipote.app.ui.support.dial(context, it) },
+                    onSettings = { nav.navigate("settings?section=health") },
+                )
                 "stats:habits" -> com.medipote.app.ui.stats.SubjectStats("habits", state, now)
                 "moi:stats" -> StatsScreen(state, now, embedded = true, onOpenPrn = { nav.navigate("prn_stats/$it") }, onReport = { nav.navigate("report") }, onManageSymptoms = { nav.navigate("wellbeing_me") })
                 "moi:year" -> com.medipote.app.ui.motivation.YearScreen(state, now, onOpenDay = { nav.navigate("myday/$it") }, onBack = {}, embedded = true)
@@ -668,8 +678,9 @@ fun MediPoteApp(vm: AppViewModel) {
                             HubSection("stats:mind", "📊", "Mes chiffres"),
                             HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=mind") },
                         )
-                        val habitsSections = listOf(
+                        val habitsSections = listOfNotNull(
                             HubSection("habits:water", "💧", "Eau"),
+                            HubSection("habits:consumption", "🍃", "Mes consommations").takeIf { com.medipote.app.domain.Consumptions.enabled(state) },
                             HubSection("stats:habits", "📊", "Mes chiffres"),
                             HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=reminders") },
                         )
@@ -728,6 +739,7 @@ fun MediPoteApp(vm: AppViewModel) {
                             onEvening = { nav.navigate("suivi?card=suivi:sleep") { popUpTo("home") } },
                             onSymptoms = { nav.navigate("symptoms") }.takeIf { wellbeingOn },
                             onJournal = { nav.navigate("day/$today") },
+                            onConsumptions = { nav.navigate("suivi?card=suivi:habits&section=habits:consumption") { popUpTo("home") } }.takeIf { com.medipote.app.domain.Consumptions.enabled(state) },
                         ),
                         onBack = { nav.popBackStack() },
                     )

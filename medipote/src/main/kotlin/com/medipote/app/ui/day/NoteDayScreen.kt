@@ -44,6 +44,7 @@ data class NoteDayActions(
     val onEvening: () -> Unit = {},
     val onSymptoms: (() -> Unit)? = null,
     val onJournal: () -> Unit = {},
+    val onConsumptions: (() -> Unit)? = null,
 )
 
 /**
@@ -91,6 +92,7 @@ fun NoteDayScreen(state: AppState, date: LocalDate, actions: NoteDayActions, onB
             DayLink(items.getValue("night").emoji, "Ma nuit", items.getValue("night").done, items.getValue("night").summary ?: "Pas encore notée", actions.onNight)
             DayLink(items.getValue("evening").emoji, "Ma soirée", items.getValue("evening").done, items.getValue("evening").summary ?: "Café, repas, écrans, sortie…", actions.onEvening)
             actions.onSymptoms?.let { DayLink("🌡️", "Un symptôme", false, "Douleur, fatigue, ce qui pèse", it) }
+            actions.onConsumptions?.let { DayLink("🍃", "Mes consommations", false, "Ce que je suis, rien que pour moi", it) }
             DayLink("📖", "Un mot dans mon journal", entry.notes.isNotBlank() || entry.reflection.isNotBlank(), null, actions.onJournal)
             Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Terminé") }
         }

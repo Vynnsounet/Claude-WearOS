@@ -57,7 +57,7 @@ object DoctorReports {
             ReportPart.MEASURES -> state.measurements.isNotEmpty()
             ReportPart.LABS -> state.labs.isNotEmpty()
             ReportPart.SLEEP -> state.sleep.isNotEmpty() || state.naps.isNotEmpty()
-            ReportPart.SLEEP_PRIVATE -> state.settings.sleep.sensitiveFactors && state.sleep.any { n -> SleepFactors.noted(state, n).any(SleepFactors::isSensitive) }
+            ReportPart.SLEEP_PRIVATE -> state.settings.sleep.sensitiveFactors && (state.sleep.any { n -> SleepFactors.noted(state, n).any(SleepFactors::isSensitive) } || (Consumptions.enabled(state) && state.consumptions.isNotEmpty()))
             ReportPart.JOURNAL -> state.journal.any { e -> e.hasJournal }
             ReportPart.SYMPTOMS -> state.symptomLog.isNotEmpty()
             ReportPart.CYCLE -> state.profile?.menstruating == true && state.profile.cycle?.periodStarts?.isNotEmpty() == true
@@ -304,9 +304,14 @@ object DoctorReports {
         val nights = state.sleep.filter { !it.date.isBefore(today.minusDays(days - 1L)) && !it.date.isAfter(today) }
         val counts = nights.flatMap { n -> SleepFactors.noted(state, n).filter(SleepFactors::isSensitive).map(SleepFactors::label) }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        if (counts.isEmpty()) return null
+        // What the person followed with the quantities, over the same days (only when they turned it on and chose to include this).
+        val quantities = Consumptions.kinds(state).mapNotNull { kind ->
+            val s = Consumptions.summary(state, kind, today, days)
+            if (s.total == 0) null else "${kind.label} (quantités notées)" to "${s.total} sur ${s.days} jours, ${s.daysWithout} jour${if (s.daysWithout > 1) "s" else ""} sans"
+        }
+        if (counts.isEmpty() && quantities.isEmpty()) return null
         return ReportSection(ReportPart.SLEEP_PRIVATE.label, listOf(
-            ReportBlock.Facts(counts.map { it.key to "${it.value} soir${if (it.value > 1) "s" else ""} sur ${nights.size} nuits notées" }),
+            ReportBlock.Facts(counts.map { it.key to "${it.value} soir${if (it.value > 1) "s" else ""} sur ${nights.size} nuits notées" } + quantities),
             ReportBlock.Paragraph("Notés par la personne avant ses nuits, à sa demande.", muted = true),
         ))
     }
