@@ -27,6 +27,7 @@ needs no phone app.
 |---|---|
 | `core/` | Plain Kotlin/JVM library around the official [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java): `ClaudeChat` (conversation history and streaming as a `Flow<ChatEvent>`) and `ChatConfig`. It has no Android dependencies, so it is unit-tested on the JVM against a local fake server. |
 | `medipote/` | MédiPote, a standalone Android phone app for medication reminders (see its README). |
+| `readyin/` | readyin', a standalone Android speed-reading app for ebooks: one word at a time with a coloured pivot letter, automatic pauses on chapters and images, and a position sidebar (see its README). |
 | `app/` | The Wear OS app: Compose for Wear OS (Material 3), a `ChatViewModel`, voice and keyboard input, and settings. The API key is kept in DataStore. |
 
 ### API settings (`core/.../ChatConfig.kt`)

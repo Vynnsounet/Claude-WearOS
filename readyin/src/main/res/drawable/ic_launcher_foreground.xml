@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A word with its pivot letter in red and the two guide ticks, as in an RSVP reader. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1C1B18" android:pathData="M54,30h1.6v12h-1.6z" />
+    <path android:fillColor="#1C1B18" android:pathData="M54,66h1.6v12h-1.6z" />
+    <path android:fillColor="#B3A99A" android:pathData="M26,45h56v1.2h-56z" />
+    <path android:fillColor="#B3A99A" android:pathData="M26,62h56v1.2h-56z" />
+    <!-- left letters -->
+    <path android:fillColor="#1C1B18" android:pathData="M30,50h6v8h-6z" />
+    <path android:fillColor="#1C1B18" android:pathData="M39,50h6v8h-6z" />
+    <path android:fillColor="#1C1B18" android:pathData="M47.6,50h5.2v8h-5.2z" />
+    <!-- pivot letter -->
+    <path android:fillColor="#D93A3A" android:pathData="M51,48h6.4v10.4h-6.4z" />
+    <!-- right letters -->
+    <path android:fillColor="#1C1B18" android:pathData="M60,50h6v8h-6z" />
+    <path android:fillColor="#1C1B18" android:pathData="M69,50h6v8h-6z" />
+</vector>
