@@ -134,4 +134,15 @@ class PlanTest {
         java.io.File(dir, "a.html").writeText("<html><head><title>H</title></head><body><h1>Top</h1><p>One<br>two</p><script>x()</script></body></html>")
         assertEquals("H", BookParser.parse(java.io.File(dir, "a.html"), "a.html").title)
     }
+
+    @Test fun pagesCoverEveryTokenOnce() {
+        val book = ParsedBook("T", "", listOf(Block.Section(0, "One"), Block.Para("word ".repeat(600)), Block.Section(0, "Two"), Block.Para("more words here")))
+        val plan = Tokenizer.build(book)
+        assertEquals(0, plan.pageStart(1))
+        assertEquals(plan.tokens.size, plan.pageStart(plan.pageCount + 1))
+        for (p in 1..plan.pageCount) assertTrue((plan.pageStart(p) until plan.pageStart(p + 1)).all { plan.tokens[it].page == p })
+        assertTrue(plan.tokens.filter { it.newParagraph }.size == 2)
+        val i = plan.tokens.indexOfFirst { it.text == "here" }
+        assertEquals(i, plan.sentenceEnd(i - 2))
+    }
 }

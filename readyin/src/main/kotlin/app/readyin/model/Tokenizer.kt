@@ -61,7 +61,7 @@ object Tokenizer {
                         tokens.add(
                             Token(
                                 Kind.WORD, w, sentenceStart, sections.lastIndex.coerceAtLeast(0), page,
-                                weight = weight(w, lastOfParagraph), pivot = pivot(w),
+                                weight = weight(w, lastOfParagraph), pivot = pivot(w), newParagraph = n == 0,
                             ),
                         )
                         wordsSoFar++

@@ -21,6 +21,8 @@ class Token(
     val ref: String? = null,
     val level: Int = 0,
     val lines: List<String> = emptyList(),
+    /** First word of a paragraph (the page view starts a new paragraph here). */
+    val newParagraph: Boolean = false,
 )
 
 data class SectionInfo(val title: String, val level: Int, val tokenIndex: Int, val page: Int)
@@ -38,6 +40,27 @@ class ReadingPlan(
 ) {
     val wordCount: Int get() = wordsBefore[tokens.size]
     val lastIndex: Int get() = tokens.lastIndex
+
+    /** Index of the first token of page [p] (1-based); `pageStart(pageCount + 1)` is the token count. */
+    fun pageStart(p: Int): Int = pageStarts[p.coerceIn(1, pageCount + 1)]
+
+    private val pageStarts: IntArray by lazy {
+        val starts = IntArray(pageCount + 2)
+        var i = 0
+        for (p in 1..pageCount + 1) {
+            while (i < tokens.size && tokens[i].page < p) i++
+            starts[p] = i
+        }
+        starts
+    }
+
+    /** Last token of the sentence containing [i]. */
+    fun sentenceEnd(i: Int): Int {
+        val s = tokens[i].sentenceStart
+        var j = i
+        while (j + 1 < tokens.size && tokens[j + 1].sentenceStart == s) j++
+        return j
+    }
 
     fun isSentenceStart(i: Int) = tokens[i].sentenceStart == i
 

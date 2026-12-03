@@ -85,4 +85,7 @@
     <string name="share_open">Open with readyin\'</string>
     <string name="current">Current</string>
     <string name="pages_estimated">Pages are estimated (250 words each)</string>
+    <string name="page_view">Page view</string>
+    <string name="word_view">Word view</string>
+    <string name="back_to_position">Go to the current sentence</string>
 </resources>

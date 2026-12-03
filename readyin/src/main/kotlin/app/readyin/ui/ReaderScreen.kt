@@ -35,6 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Pause
@@ -106,6 +108,7 @@ fun ReaderScreen(vm: AppViewModel, session: ReaderSession) {
     val controller = session.controller
     var sidebar by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var pageView by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { controller.pause() }
 
@@ -151,6 +154,7 @@ fun ReaderScreen(vm: AppViewModel, session: ReaderSession) {
             }
             ReaderColumn(
                 vm, session, state, settings,
+                pageView = pageView, onPageView = { pageView = !pageView },
                 onSidebar = ::toggleSidebar, onSettings = { controller.pause(); showSettings = true },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
@@ -180,6 +184,8 @@ private fun ReaderColumn(
     session: ReaderSession,
     state: ReaderState,
     settings: Settings,
+    pageView: Boolean,
+    onPageView: () -> Unit,
     onSidebar: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -201,12 +207,18 @@ private fun ReaderColumn(
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+            IconButton(onPageView) {
+                Icon(
+                    if (pageView) Icons.Rounded.CenterFocusStrong else Icons.AutoMirrored.Rounded.MenuBook,
+                    stringResource(if (pageView) R.string.word_view else R.string.page_view),
+                )
+            }
             IconButton(onSidebar) { Icon(Icons.Rounded.ViewSidebar, stringResource(R.string.sidebar_toggle)) }
             IconButton(onSettings) { Icon(Icons.Rounded.Tune, stringResource(R.string.settings)) }
         }
 
         // Stage
-        Box(
+        if (pageView) PageView(session, state, settings, Modifier.weight(1f).fillMaxWidth()) else Box(
             Modifier.weight(1f).fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 if (state.phase == Phase.COUNTDOWN) controller.pause() else controller.toggle()
             },

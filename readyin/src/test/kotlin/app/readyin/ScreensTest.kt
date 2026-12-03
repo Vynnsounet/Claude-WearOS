@@ -164,6 +164,17 @@ class ScreensTest {
         compose.onNodeWithText("Page 1 of", substring = true).assertIsDisplayed()
     }
 
+    @Test fun readerPageView() {
+        val vm = AppViewModel(app)
+        val s = session(vm, 0)
+        s.controller.seek(s.plan.tokens.indexOfFirst { it.text == "familiar:" })
+        reader(vm, s)
+        compose.onNodeWithContentDescription("Page view").performClick()
+        repeat(20) { Thread.sleep(50); ShadowLooper.idleMainLooper(); compose.waitForIdle() }
+        shot("reader_pageview")
+        compose.onNodeWithContentDescription("Word view").assertIsDisplayed()
+    }
+
     @Test fun readerSettings() {
         val vm = AppViewModel(app)
         val s = session(vm, 0)

@@ -32,6 +32,15 @@ titles, section headings, scene breaks and pictures.
 - Previous / next **sentence** and **chapter** buttons, and a seek bar.
 - Your place is saved automatically; leaving the app pauses it.
 
+## Page view
+
+The book icon in the top bar switches to a normal book layout: swipe through the pages,
+with chapter titles, paragraphs and pictures. The **sentence being read is highlighted**
+(the current word in bold) and the page follows the reading. Tap any sentence to jump to
+it; if you swipe away, a button brings you back to the current sentence.
+
+![](docs/pageview.png)
+
 ## Sidebar: where exactly am I?
 
 The sidebar button (top bar) pauses and opens a panel with the page (real page numbers
