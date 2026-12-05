@@ -349,6 +349,7 @@ fun MediPoteApp(vm: AppViewModel) {
                     onTake = vm::give,
                     onNewPack = { date -> state.treatments.firstOrNull { it.pill != null }?.let { vm.startNewPillPack(it.id, date) } },
                     onTakeEarly = vm::giveEarly,
+                    onMissed = { nav.navigate("pill_missed") },
                 )
                 "soins:agenda" -> AgendaScreen(
                     state.appointments, now,
@@ -735,6 +736,14 @@ fun MediPoteApp(vm: AppViewModel) {
                     }
                 }
 
+                composable("pill_missed") {
+                    com.medipote.app.ui.pill.PillMissedScreen(
+                        state, now,
+                        onTake = vm::give,
+                        onCall = { com.medipote.app.ui.support.dial(context, it) },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
                 composable("note_day") {
                     com.medipote.app.ui.day.NoteDayScreen(
                         state, today,

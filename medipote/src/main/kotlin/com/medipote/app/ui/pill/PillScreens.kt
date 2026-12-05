@@ -38,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,6 +140,7 @@ fun PillScreen(
     onNewPack: (LocalDate) -> Unit,
     animate: Boolean = true,
     onTakeEarly: (DoseItem) -> Unit = {},
+    onMissed: () -> Unit = {},
 ) {
     val pill = state.treatments.firstOrNull { it.pill != null }
     var confirmEarly by remember { mutableStateOf<DoseItem?>(null) }
@@ -217,6 +219,25 @@ fun PillScreen(
                                 }
                             }
                         }
+                        // The time left to take it without losing protection, and the way to « I forgot » once it has passed.
+                        val limitItem = item?.takeIf { it.state != DoseState.TAKEN }
+                        if (limitItem != null) {
+                            val type = com.medipote.app.domain.PillMissed.typeOf(pill)
+                            val limit = com.medipote.app.domain.PillMissed.deadline(limitItem.occurrence.scheduled, type)
+                            if (now.isAfter(limit)) {
+                                Text("Le délai de ${type.windowHours} h est dépassé : prends-la maintenant, puis vois les bons réflexes.", style = MaterialTheme.typography.bodyMedium)
+                            } else if (now.isAfter(limitItem.occurrence.scheduled)) {
+                                Text(
+                                    "Tu peux encore la prendre jusqu'à ${limit.format(hourMinute)} sans perdre en protection.",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Text(
+                                    "Délai pour la rattraper : jusqu'à ${limit.format(hourMinute)} (${type.windowHours} h).",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         if (pack.breakDays > 0 && !pack.placebo) {
                             val breakStart = pack.currentPackStart(today).plusDays(pack.activeDays.toLong())
                             Text(
@@ -260,9 +281,10 @@ fun PillScreen(
                 Text("Modifier")
             }
         }
+        FilledTonalButton(onClick = onMissed, modifier = Modifier.fillMaxWidth()) { Text("🆘  J'ai oublié ma pilule : que faire ?") }
         Disclaimer(
-            "Oubli ou retard important ? Suis les consignes de la notice de ta pilule (souvent : plus de 12 h de retard) " +
-                "et demande conseil à ton pharmacien ou ton médecin : la protection peut être diminuée.",
+            "Oubli ou retard important ? Suis les consignes de la notice de ta pilule et demande conseil à ton pharmacien ou ton médecin : " +
+                "la protection peut être diminuée. Le délai de rattrapage dépend du type de pilule (12 h, 3 h ou 24 h).",
         )
         if (pickPack) {
             DatePickerModal(today, onDismiss = { pickPack = false }, onConfirm = { onNewPack(it); pickPack = false }, maxDate = today.plusDays(7))
@@ -439,6 +461,7 @@ fun PillSetupScreen(existing: Treatment?, today: LocalDate, onSave: (Treatment) 
     }
     var pickTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pillType by remember { mutableStateOf(existing?.let { com.medipote.app.domain.PillMissed.typeOf(it) } ?: com.medipote.app.data.PillType.COMBINED) }
 
     Scaffold(
         topBar = {
@@ -453,7 +476,7 @@ fun PillSetupScreen(existing: Treatment?, today: LocalDate, onSave: (Treatment) 
             Surface(tonalElevation = 3.dp) {
                 Button(
                     onClick = {
-                        val pack = PillPack(regimen.activeDays, regimen.breakDays, regimen.placebo, packStart)
+                        val pack = PillPack(regimen.activeDays, regimen.breakDays, regimen.placebo, packStart, pillType)
                         val perPack = if (regimen.placebo) pack.cycleLength else regimen.activeDays
                         val usedInPack = (pack.position(today) ?: 0).coerceAtMost(perPack)
                         val stock = if (packs > 0) ((packs - 1) * perPack + (perPack - usedInPack)).toDouble() else null
@@ -492,6 +515,7 @@ fun PillSetupScreen(existing: Treatment?, today: LocalDate, onSave: (Treatment) 
                             drugId = d.id
                             name = d.name.substringBefore(',')
                             regimen = if (d.id == "desogestrel") PillRegimen.CONTINUOUS else PillRegimen.R21_7
+                            pillType = if (d.id == "desogestrel") com.medipote.app.data.PillType.DESOGESTREL else com.medipote.app.data.PillType.COMBINED
                         },
                         label = { Text(d.dci) },
                     )
@@ -501,6 +525,14 @@ fun PillSetupScreen(existing: Treatment?, today: LocalDate, onSave: (Treatment) 
                 value = name, onValueChange = { name = it.take(40); if (guidePills.none { g -> g.name.substringBefore(',') == it }) drugId = null },
                 label = { Text("Nom de ta pilule *") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words), modifier = Modifier.fillMaxWidth(),
+            )
+            SectionTitle("Type de pilule")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.medipote.app.data.PillType.entries.forEach { t -> FilterChip(selected = pillType == t, onClick = { pillType = t }, label = { Text(t.label) }) }
+            }
+            Text(
+                "${pillType.example}. Le type décide du délai pendant lequel tu peux rattraper un oubli sans perdre en protection : ${pillType.windowHours} h. Vérifie-le sur ta notice.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SectionTitle("Rythme de la plaquette")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -28,7 +28,11 @@ data class DoseOccurrence(val treatment: Treatment, val dose: DoseTime, val date
 
     /** Last moment the dose can still be given: end of its day, or 4 hours after it (after the window's end) for late-evening doses. */
     val deadline: LocalDateTime
-        get() = maxOf(date.atTime(LocalTime.MAX), (windowEnd ?: scheduled).plusMinutes(Rules.LAST_CALL_MINUTES))
+        get() = maxOf(
+            date.atTime(LocalTime.MAX), (windowEnd ?: scheduled).plusMinutes(Rules.LAST_CALL_MINUTES),
+            // A pill can still be taken within the time its type leaves (up to 12 h): a 21:00 pill taken at 8:00 is late, not forgotten.
+            treatment.pill?.let { scheduled.plusHours(minOf(PillMissed.typeOf(treatment).windowHours, 12).toLong()) } ?: LocalDateTime.MIN,
+        )
 
     companion object {
         fun keyOf(treatmentId: String, date: LocalDate, minuteOfDay: Int) = "$treatmentId@$date@$minuteOfDay"

@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Pilule oubliée (1.46)
+
+**« J'ai oublié ma pilule : que faire ? »** : à partir du type de ta pilule (combinée, désogestrel, lévonorgestrel seul, drospirénone seule), de ton retard, de l'endroit où tu en es de la plaquette et
+d'un éventuel rapport sans préservatif, l'appli te donne les bons réflexes pas à pas (préservatif 7 jours, contraception d'urgence si besoin, enchaîner sans pause en fin de plaquette…). La carte Pilule dit jusqu'à quelle
+heure tu peux encore la prendre sans perdre en protection, et deux rappels te préviennent avant la fin du délai. Consignes générales, à faire relire par un pharmacien : ta notice passe toujours avant.
+
 ## Mes boissons : banque, étiquette, sucre (1.45)
 
 Dans Suivi › Habitudes › **Boissons** : une banque de boissons courantes (sodas, jus, laits, café, énergisantes, bière…) avec leurs valeurs typiques, ou **ta boisson**

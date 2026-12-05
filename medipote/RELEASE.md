@@ -66,6 +66,25 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.46.0 — pilule oubliée : le délai, les bons réflexes, les rappels
+
+- **« J'ai oublié ma pilule : que faire ? »** (`PillMissedScreen`, route `pill_missed`, bouton sur la carte Pilule, dans la recherche et dans la notification du
+  délai dépassé) : quelques questions (type de pilule, retard, où en est la plaquette, rapport sans préservatif, vomissement ou forte diarrhée), puis des
+  étapes numérotées. Les réponses ne sont pas gardées. Un numéro d'aide est toujours là : le Planning familial, 0 800 08 11 11 (gratuit, anonyme).
+- **Le délai pour rattraper, selon le type de pilule** (`PillType`, réglé dans « Ma pilule ») : 12 h pour la pilule combinée et le désogestrel, 3 h pour le
+  lévonorgestrel seul (microdosée), 24 h pour la drospirénone seule ; « je ne sais pas » prend le plus court (3 h). La carte Pilule dit « tu peux encore la
+  prendre jusqu'à 09:00 sans perdre en protection ». Ce qui avait été réglé avant est déduit (désogestrel connu, rythme sans pause = délai le plus court, le reste = combinée).
+- **Les consignes** (`PillMissed.advise`, pures et testées) : dans le délai, on la prend maintenant et il n'y a rien d'autre ; au-delà, ou 2 comprimés oubliés,
+  ou vomissement : on la prend, préservatif 7 jours, et selon la plaquette : début de plaquette → contraception d'urgence si rapport sans préservatif ; milieu → pas
+  d'urgence pour un oubli si les 7 comprimés d'avant ont été pris, oui pour deux oublis ; fin de plaquette → on enchaîne sans pause ni placebos ; pause ou placebos → rien à rattraper.
+  Les pilules sans pause : au-delà du délai, préservatif 7 jours et urgence si rapport. La contraception d'urgence est expliquée (lévonorgestrel jusqu'à 3 jours,
+  ulipristal jusqu'à 5 jours, stérilet au cuivre jusqu'à 5 jours, sans ordonnance en pharmacie, gratuite pour les mineures ; test de grossesse 3 semaines après).
+- **Deux rappels de plus pour la pilule** (`AlarmKind.PILL_LIMIT`) : « il reste un peu de temps » une heure avant la fin du délai (une demi-heure pour 3 h), et « pilule
+  oubliée ? voici quoi faire » à la fin du délai, seulement si elle n'est pas prise. Ils ne sont pas coupés par les heures calmes ; une pause des rappels de prises les coupe.
+- **Une pilule peut être notée dans son délai** : le comprimé de 21 h pris à 8 h le lendemain compte comme pris en retard, plus comme oublié (jusqu'à 12 h après l'heure prévue).
+- Tout est général, prudent, et **à faire relire par un professionnel de santé** : la notice de la pilule et le pharmacien passent toujours avant, et l'écran le dit.
+- Tests : `V46Test` (délais, types, phases, consignes, détection, délai de saisie, rappels), `V46ScreensTest`.
+
 ### 1.45.0 — mes boissons : banque, étiquette, eau contenue, sucre
 
 - **Banque de boissons** (`Beverages.BANK`, 28 boissons génériques, sans marques) avec leurs valeurs typiques pour 100 ml : eau, tisane, thé, café, expresso,

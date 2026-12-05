@@ -22,6 +22,19 @@ enum class PillRegimen(val label: String, val activeDays: Int, val breakDays: In
     }
 }
 
+/**
+ * What kind of pill it is, because the time left to take a forgotten one without losing protection depends on it: 12 hours for the
+ * combined pills and desogestrel, 3 hours for the micro-dosed levonorgestrel pills, 24 hours for drospirenone alone. The leaflet of the pill prevails.
+ */
+@Serializable
+enum class PillType(val label: String, val example: String, val windowHours: Int, val combined: Boolean) {
+    COMBINED("Combinée (œstrogène + progestatif)", "la plupart : Leeloo, Minidril, Optilova…", 12, true),
+    DESOGESTREL("Désogestrel seul", "Cerazette, Optimizette…", 12, false),
+    LEVONORGESTREL("Lévonorgestrel seul", "pilule microdosée : Microval…", 3, false),
+    DROSPIRENONE("Drospirénone seule", "Slynd", 24, false),
+    UNKNOWN("Je ne sais pas", "je pars du délai le plus court : 3 h", 3, false),
+}
+
 @Serializable
 data class PillPack(
     val activeDays: Int = 21,
@@ -30,6 +43,8 @@ data class PillPack(
     val placebo: Boolean = false,
     /** Day the first pill of a pack was taken; later packs follow on without gaps. */
     @Serializable(with = LocalDateSerializer::class) val packStart: LocalDate,
+    /** Null for what was set up before 1.46: worked out from the pill and its rhythm (see [com.medipote.app.domain.PillMissed.typeOf]). */
+    val type: PillType? = null,
 ) {
     val cycleLength: Int get() = activeDays + breakDays
 

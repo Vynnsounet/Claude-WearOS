@@ -28,7 +28,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE, DAY_END }
+enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE, DAY_END, PILL_LIMIT }
 
 /** One planned alarm. [ref] identifies what it is about (an appointment id, for instance). */
 data class AlarmSpec(val kind: AlarmKind, val time: LocalDateTime, val ref: String = "") {
@@ -82,6 +82,19 @@ object ReminderPlanner {
                 .forEach { o ->
                     val at = windowEndReminder(o) ?: return@forEach
                     if (at.isAfter(now)) alarms += AlarmSpec(AlarmKind.WINDOW_END, at, o.scheduled.toString())
+                }
+        }
+
+        // The pill: a word shortly before the time it can still be taken without losing protection, and one when that time has passed.
+        for (d in -1..1) {
+            Schedule.occurrencesOn(state.treatments, now.toLocalDate().plusDays(d.toLong()))
+                .filter { it.treatment.pill != null && it.key !in taken }
+                .forEach { o ->
+                    val type = com.medipote.app.domain.PillMissed.typeOf(o.treatment)
+                    val soon = com.medipote.app.domain.PillMissed.soonAt(o.scheduled, type)
+                    val limit = com.medipote.app.domain.PillMissed.deadline(o.scheduled, type)
+                    if (soon.isAfter(now) && soon.isAfter(o.scheduled.plusMinutes(FOLLOW_UP_MINUTES))) alarms += AlarmSpec(AlarmKind.PILL_LIMIT, soon, "soon|${o.scheduled}")
+                    if (limit.isAfter(now)) alarms += AlarmSpec(AlarmKind.PILL_LIMIT, limit, "late|${o.scheduled}")
                 }
         }
 
@@ -251,6 +264,7 @@ object Notifications {
     private const val SLEEP_ID = 2004
     private const val WIND_DOWN_ID = 2012
     private const val DAY_END_ID = 2013
+    private const val PILL_LIMIT_ID = 2014
     private const val WATER_ID = 2001
     private const val STOCK_ID = 2002
 
@@ -550,6 +564,30 @@ object Notifications {
         )
     }
 
+    /** The pill's own reminders: « still time » before the limit, « the time has passed: here is what to do » after it. Only while the pill is not taken. */
+    fun showPillLimit(context: Context, state: AppState, ref: String) {
+        val (which, at) = ref.split('|', limit = 2).let { it.firstOrNull().orEmpty() to it.getOrNull(1).orEmpty() }
+        val scheduled = runCatching { LocalDateTime.parse(at) }.getOrNull() ?: return
+        val taken = state.doseLogs.mapTo(HashSet()) { it.key }
+        val occ = Schedule.occurrencesOn(state.treatments, scheduled.toLocalDate())
+            .firstOrNull { it.treatment.pill != null && it.scheduled == scheduled && it.key !in taken } ?: return
+        val type = com.medipote.app.domain.PillMissed.typeOf(occ.treatment)
+        val limit = com.medipote.app.domain.PillMissed.deadline(scheduled, type)
+        if (which == "soon") {
+            post(
+                context, CHANNEL_DOSES, PILL_LIMIT_ID, "Ta pilule : il reste un peu de temps ⏳",
+                "Prends-la avant ${limit.format(hourMinute)} pour que ta protection reste intacte.",
+                route = "treatments?card=soins:pill",
+            )
+        } else {
+            post(
+                context, CHANNEL_DOSES, PILL_LIMIT_ID, "Pilule oubliée ? Voici quoi faire 💊",
+                "Le délai est dépassé : prends-la maintenant, puis lis les bons réflexes (préservatif, et une solution si besoin).",
+                route = "pill_missed",
+            )
+        }
+    }
+
     fun showDayEnd(context: Context, state: AppState, now: LocalDateTime) {
         if (!state.settings.dayEnd.enabled || com.medipote.app.domain.DayEnd.noted(state, now.toLocalDate())) return
         post(
@@ -702,6 +740,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 AlarmKind.RITUAL -> Notifications.showRitual(context, state, spec.ref, repo.now())
                 AlarmKind.RECAP -> Notifications.showRecap(context, state, repo.now())
                 AlarmKind.DAY_END -> Notifications.showDayEnd(context, state, repo.now())
+                AlarmKind.PILL_LIMIT -> Notifications.showPillLimit(context, state, spec.ref)
                 AlarmKind.PRODUCT -> Notifications.showProduct(context, state, spec.ref, repo.now())
                 AlarmKind.SUPPORT -> {
                     Notifications.showSupportFollowUp(context, state)
