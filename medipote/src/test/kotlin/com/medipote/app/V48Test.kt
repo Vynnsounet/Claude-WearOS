@@ -99,7 +99,7 @@ class V48Test {
     @Test
     fun theSummaryTellsHowOftenHowMuchWhereAndWhen() {
         var s = AppState()
-        s = Pain.save(s, e("1", at(0, 14), listOf("p_cervical"), 8, listOf("stabbing"), listOf("work", "sleep")))
+        s = Pain.save(s, e("1", at(0, 14), listOf("p_cervical"), 8, listOf("stabbing"), listOf("work")))
         s = Pain.save(s, e("2", at(0, 19), listOf("p_cervical", "p_lumbar"), 6, impacts = listOf("work")))
         s = Pain.save(s, e("3", at(2, 3), listOf("p_lumbar"), 7, impacts = listOf("sleep")))
         s = Pain.save(s, e("4", at(40, 10), listOf("p_knee_l"), 9))

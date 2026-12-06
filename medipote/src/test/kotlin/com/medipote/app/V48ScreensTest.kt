@@ -105,7 +105,7 @@ class V48ScreensTest {
         assertEquals(1, new)
         compose.onNodeWithText("2 notes sur 2 jours avec douleur", substring = true).assertExists()
         compose.onNodeWithText("Cervicales, nuque").assertExists()
-        compose.onNodeWithText("8/10").performClick()
+        compose.onNodeWithText("Cervicales, nuque").performClick()
         assertEquals("1", opened)
         compose.onNodeWithText("Pour un dossier MDPH").assertExists()
         compose.onNodeWithText("📄  Préparer mon journal de douleur (PDF)").performClick()
