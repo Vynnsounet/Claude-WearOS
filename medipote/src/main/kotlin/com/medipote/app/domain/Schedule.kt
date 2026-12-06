@@ -20,7 +20,8 @@ data class DoseOccurrence(val treatment: Treatment, val dose: DoseTime, val date
 
     /** For a window, when it closes (the day's own shift included); null for a fixed time. */
     val windowEnd: LocalDateTime?
-        get() = if (dose.isWindow) date.atTime(LocalTime.of(dose.untilMinute!! / 60, dose.untilMinute % 60)).plusMinutes(treatment.shiftOn(date).toLong()) else null
+        // From the start of the dose's own day, so a window that crosses midnight (23:00 to 02:00) ends the next day.
+        get() = if (dose.isWindow) date.atStartOfDay().plusMinutes(dose.untilMinute!!.toLong()).plusMinutes(treatment.shiftOn(date).toLong()) else null
 
     /** The moment the on-time period ends: the planned time, or the end of the window. */
     val onTimeUntil: LocalDateTime

@@ -1105,7 +1105,7 @@ private fun HeroDose(item: DoseItem, now: LocalDateTime, petName: String, onGive
     val on = MaterialTheme.colorScheme.onPrimaryContainer
     val window = item.occurrence.dose.isWindow
     val whenText = when (item.state) {
-        DoseState.DUE -> if (window) "Tu peux la prendre jusqu'à ${item.occurrence.dose.untilLabel}" else "C'est l'heure"
+        DoseState.DUE -> if (window) "Tu peux la prendre jusqu'à ${item.occurrence.dose.untilLabelFull}" else "C'est l'heure"
         DoseState.OVERDUE -> "En retard de ${com.medipote.app.domain.Prn.formatDuration(java.time.Duration.between(item.occurrence.windowEnd ?: item.occurrence.scheduled, now))}"
         else -> "Dans ${com.medipote.app.domain.Prn.formatDuration(java.time.Duration.between(now, item.occurrence.scheduled))}"
     }

@@ -554,17 +554,18 @@ fun TreatmentEditorScreen(
 
     editingTime?.let { index ->
         TimePickerModal(
-            minuteOfDay = doses.getOrNull(index)?.let { if (editingEnd) it.untilMinute else it.minuteOfDay } ?: (8 * 60),
+            minuteOfDay = doses.getOrNull(index)?.let { if (editingEnd) it.untilMinute?.rem(24 * 60) else it.minuteOfDay } ?: (8 * 60),
             onDismiss = { editingTime = null },
             onConfirm = { minute ->
                 val dose = doses[index]
                 doses[index] = if (editingEnd) {
-                    // A window always ends after it starts.
-                    dose.copy(untilMinute = minute.coerceAtLeast(dose.minuteOfDay + 15).coerceAtMost(24 * 60 - 1))
+                    // A window ends after it starts: an end before (or at) the start is the next day (23:00 → 02:00), never more than a day.
+                    val raw = if (minute > dose.minuteOfDay) minute else minute + 24 * 60
+                    dose.copy(untilMinute = raw.coerceAtLeast(dose.minuteOfDay + 15).coerceAtMost(dose.minuteOfDay + 24 * 60 - 1))
                 } else {
                     // Moving the start carries the window along, keeping its length.
                     val length = dose.untilMinute?.let { it - dose.minuteOfDay }
-                    val until = length?.takeIf { it > 0 }?.let { minute + it }?.takeIf { it <= 24 * 60 - 1 }
+                    val until = length?.takeIf { it > 0 }?.let { minute + it }
                     // Choosing a clock time makes the dose a fixed one again.
                     dose.copy(minuteOfDay = minute, untilMinute = until, remindEnd = dose.remindEnd && until != null, anchor = null, offsetMinutes = 0)
                 }
@@ -676,7 +677,7 @@ private fun DoseRow(
         TextButton(onClick = { windowOpen = !windowOpen }, modifier = Modifier.padding(start = 4.dp)) {
             Text(
                 when {
-                    dose.isWindow -> "🕐  Entre ${dose.timeLabel} et ${dose.untilLabel}"
+                    dose.isWindow -> "🕐  Entre ${dose.timeLabel} et ${dose.untilLabelFull}"
                     dose.isAnchored -> "🍽️  ${dose.anchorText.replaceFirstChar { it.titlecase(Locale.FRANCE) }} (${dose.timeLabel})"
                     else -> "🕐  À heure fixe"
                 },
@@ -688,7 +689,7 @@ private fun DoseRow(
                     FilterChip(selected = !dose.isWindow && !dose.isAnchored, onClick = { onWindow(null, false) }, label = { Text("À heure fixe") })
                     FilterChip(
                         selected = dose.isWindow,
-                        onClick = { if (!dose.isWindow) onWindow((dose.minuteOfDay + 120).coerceAtMost(24 * 60 - 1).takeIf { it > dose.minuteOfDay }, true) },
+                        onClick = { if (!dose.isWindow) onWindow(dose.minuteOfDay + 120, true) },
                         label = { Text("Dans une plage") },
                     )
                     FilterChip(
@@ -721,7 +722,8 @@ private fun DoseRow(
                 }
                 if (dose.isWindow) {
                     Text(
-                        "Tu peux la prendre n'importe quand entre ${dose.timeLabel} et ${dose.untilLabel} : c'est « à l'heure » sur toute la plage.",
+                        "Tu peux la prendre n'importe quand entre ${dose.timeLabel} et ${dose.untilLabelFull} : c'est « à l'heure » sur toute la plage." +
+                            if (dose.endsNextDay) " La prise reste celle du jour où elle commence, même si tu la prends après minuit." else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     windowNote?.let { Text("⚠️  $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }

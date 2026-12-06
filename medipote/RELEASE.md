@@ -66,6 +66,17 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.47.0 — une plage horaire qui passe minuit
+
+- **Une prise peut se prendre « entre 23 h et 2 h du matin »** : dans le réglage d'une prise, « Dans une plage » accepte une fin avant le début. Elle compte alors pour le lendemain
+  (« 02:00 (après minuit) »). Une plage dure moins de 24 h. La prise reste celle du jour où elle commence, même prise après minuit.
+- `DoseTime.untilMinute` compte depuis le début du jour de la prise : 02:00 le lendemain vaut 1560 (23:00 à 02:00 = 1380 à 1560). Aucun changement pour les plages du jour
+  et pour ce qui était déjà enregistré ; une fin avant le début qui traînait dans une ancienne sauvegarde reste une heure fixe.
+- Le reste suit : la prise reste proposée sur l'accueil après minuit (elle est « d'hier » mais encore possible), « à l'heure » sur toute la plage et jusqu'à 30 minutes après sa fin,
+  possible jusqu'à 4 heures après la fin, puis manquée ; le rappel « avant la fin » sonne 30 minutes avant (01:30) ; la montre reçoit la fin sous forme de date et d'heure (déjà le cas) ;
+  l'écart avec les autres médicaments (précautions) tient compte du passage de minuit.
+- Tests : `V47Test` (étiquettes, fin le lendemain, états avant et après minuit, prise tardive, rappels, anciennes données).
+
 ### 1.46.0 — pilule oubliée : le délai, les bons réflexes, les rappels
 
 - **« J'ai oublié ma pilule : que faire ? »** (`PillMissedScreen`, route `pill_missed`, bouton sur la carte Pilule, dans la recherche et dans la notification du

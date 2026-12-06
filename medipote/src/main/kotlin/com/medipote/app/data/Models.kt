@@ -257,7 +257,8 @@ data class DoseTime(
     val daysBefore: Set<Int>? = null,
     /**
      * The end of a time window, in minutes after midnight: the dose can be taken any time from [minuteOfDay]
-     * to here (10:00 to 12:00). Null = a fixed time. Never for as-needed treatments.
+     * to here (10:00 to 12:00). Null = a fixed time. Never for as-needed treatments. A window can cross midnight:
+     * its end then counts from the start of the dose's own day, so 02:00 the next day is 1560 (23:00 to 02:00 is 1380 to 1560).
      */
     val untilMinute: Int? = null,
     /** For a window: one more, quiet reminder shortly before it closes, if the dose is not taken yet. */
@@ -289,7 +290,13 @@ data class DoseTime(
     /** The end of the window as a clock, "" for a fixed dose. */
     val untilLabel: String get() = if (isWindow) clock(untilMinute!!) else ""
 
-    private fun clock(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
+    /** The window crosses midnight: it ends on the next day (23:00 to 02:00). */
+    val endsNextDay: Boolean get() = isWindow && untilMinute!! >= 24 * 60
+
+    /** « 02:00 (après minuit) » when the window crosses midnight, else the plain end. */
+    val untilLabelFull: String get() = if (endsNextDay) "$untilLabel (après minuit)" else untilLabel
+
+    private fun clock(minute: Int) = "%02d:%02d".format((minute / 60) % 24, minute % 60)
 
     /** The days this dose time was taken on, on [date] (earlier days keep the days they had). */
     fun daysOn(date: LocalDate): Set<Int>? = if (daysFrom != null && date.isBefore(daysFrom)) daysBefore else days
