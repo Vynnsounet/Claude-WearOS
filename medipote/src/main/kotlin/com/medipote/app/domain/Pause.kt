@@ -13,7 +13,7 @@ object Pause {
     /** What a pause silences: the soft reminders. The doses join only on purpose. */
     private val GENTLE = setOf(
         AlarmKind.WATER, AlarmKind.STOCK, AlarmKind.SLEEP, AlarmKind.WIND_DOWN, AlarmKind.RENEWAL,
-        AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.DAY_END, AlarmKind.PRN_CHECK, AlarmKind.CHECKUP, AlarmKind.VACCINE,
+        AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.DAY_END, AlarmKind.MDPH, AlarmKind.PRN_CHECK, AlarmKind.CHECKUP, AlarmKind.VACCINE,
     )
     private val DOSES = setOf(AlarmKind.DOSE, AlarmKind.FOLLOW_UP, AlarmKind.SNOOZE, AlarmKind.WINDOW_END, AlarmKind.PILL_LIMIT)
 

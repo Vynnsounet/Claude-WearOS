@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Un onglet pour suivre mon dossier MDPH (1.50)
+
+Dans **Soins**, une carte **🧾 Dossier MDPH** : ce que je demande (RQTH, AAH, carte mobilité inclusion…), où j'en suis (je prépare, envoyé, en examen, décision, recours), les **tâches à faire** (avec ses propres tâches
+et des dates qui sonnent à 9 h), **les professionnels à voir** (avec leur rendez-vous dans l'Agenda), un petit journal de suivi et des infos générales. L'appli aide à s'organiser : c'est la MDPH qui décide,
+et les délais changent selon les départements.
+
 ## Un corps plus fin, une intensité par endroit (1.49)
 
 Dans le journal de douleur, **chaque endroit a son propre chiffre** (cervicales à 6, lombaires à 8), et choisir une zone propose des **endroits plus précis** (le pouce, les lombaires basses, le tendon d'Achille, la mâchoire…),

@@ -328,6 +328,14 @@ fun MediPoteApp(vm: AppViewModel) {
             onEvening = { nav.navigate("suivi?card=suivi:sleep") { popUpTo("home") } },
         )
 
+        val mdphActions = com.medipote.app.ui.mdph.MdphActions(
+            onStart = vm::startMdph, onChange = vm::updateMdph,
+            onSaveAppointment = vm::saveAppointment, onDeleteAppointment = vm::deleteAppointment,
+            onOpenPainReport = { nav.navigate("report_pain") },
+            onOpenDocuments = { nav.navigate("treatments?card=soins:docs") { popUpTo("home") } },
+            onOpenPainDiary = { nav.navigate("suivi?card=suivi:body&section=body:pain") { popUpTo("home") } },
+            onCall = { com.medipote.app.ui.support.dial(context, it) },
+        )
         val wellbeingOn = com.medipote.app.domain.Wellbeing.enabled(state)
         // Every screen a card or a section can show, by its stable key (old keys included): one place to read.
         val screenFor: @Composable (String) -> Unit = { key ->
@@ -432,6 +440,11 @@ fun MediPoteApp(vm: AppViewModel) {
                     onSoftDay = { nav.navigate("softday") },
                     onZones = vm::setSymptomZones,
                 ) else com.medipote.app.ui.subjects.WellbeingInvite { nav.navigate("wellbeing_me") }
+                "mdph:progress" -> com.medipote.app.ui.mdph.MdphProgress(state, today, mdphActions)
+                "mdph:tasks" -> com.medipote.app.ui.mdph.MdphTasks(state, today, mdphActions)
+                "mdph:pros" -> com.medipote.app.ui.mdph.MdphPros(state, mdphActions)
+                "mdph:log" -> com.medipote.app.ui.mdph.MdphLog(state, today, mdphActions)
+                "mdph:info" -> com.medipote.app.ui.mdph.MdphInfo(state, mdphActions)
                 "body:pain" -> com.medipote.app.ui.pain.PainPanel(
                     state, now,
                     onNew = { nav.navigate("pain_entry") },
@@ -660,6 +673,13 @@ fun MediPoteApp(vm: AppViewModel) {
                                     HubSection("link:emergency", "🚑", "Fiche d'urgence") { nav.navigate("emergency") },
                                     HubSection("link:report", "📄", "Rapport médecin") { nav.navigate("report") },
                                     HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=privacy") },
+                                ),
+                            ),
+                            HubCard(
+                                "soins:mdph", "🧾", "Dossier MDPH", HubPreviews.mdph(state),
+                                sections = listOf(
+                                    HubSection("mdph:progress", "📍", "Avancement"), HubSection("mdph:tasks", "✅", "À faire"), HubSection("mdph:pros", "🧑‍⚕️", "Qui voir"),
+                                    HubSection("mdph:log", "📒", "Suivi"), HubSection("mdph:info", "ℹ️", "Infos"),
                                 ),
                             ),
                         )

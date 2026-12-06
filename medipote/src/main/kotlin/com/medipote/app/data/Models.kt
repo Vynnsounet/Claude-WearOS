@@ -47,6 +47,8 @@ data class AppState(
     val symptomLog: List<SymptomNote> = emptyList(),
     /** The pain diary: where, when and how much it hurt, as many notes a day as the person wants. */
     val painLog: List<PainEntry> = emptyList(),
+    /** The follow-up of a disability file (MDPH), null until the person starts one. */
+    val mdph: MdphFile? = null,
     /** Small missions and steps done on hard days, newest first. */
     val wins: List<SmallWin> = emptyList(),
     /** Tasks cut into steps. */

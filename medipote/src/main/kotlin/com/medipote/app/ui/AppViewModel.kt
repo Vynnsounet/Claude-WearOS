@@ -529,6 +529,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A card of a hub page was opened: counted on the phone, to order the cards and suggest tidying. */
+    /** Starts the follow-up of a disability file (MDPH), with what is asked for. */
+    fun startMdph(requests: List<String>) {
+        repo.update { com.medipote.app.domain.Mdph.start(it, repo.now().toLocalDate(), requests) }
+        reschedule()
+    }
+
+    /** Changes the disability file; the reminders of its tasks follow. */
+    fun updateMdph(change: (com.medipote.app.data.MdphFile) -> com.medipote.app.data.MdphFile) {
+        repo.update { s -> s.mdph?.let { s.copy(mdph = change(it)) } ?: s }
+        reschedule()
+    }
+
     /** Notes (or edits) a note of the pain diary. */
     fun savePain(entry: com.medipote.app.data.PainEntry) {
         repo.update { com.medipote.app.domain.Pain.save(it, entry) }

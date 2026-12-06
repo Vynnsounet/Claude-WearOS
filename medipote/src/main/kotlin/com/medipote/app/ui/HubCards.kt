@@ -109,7 +109,7 @@ object HubCatalog {
     /** Every card of the app, whoever you are: what "ce qui compte pour toi" starts from. */
     val EVERYTHING: List<CardDef> = listOf(
         CardDef("soins:treatments", "💊", "Traitements"), CardDef("soins:pill", "🔁", "Pilule"), CardDef("soins:agenda", "📅", "Agenda"),
-        CardDef("soins:docs", "📂", "Carnet de santé"),
+        CardDef("soins:docs", "📂", "Carnet de santé"), CardDef("soins:mdph", "🧾", "Dossier MDPH"),
         CardDef("suivi:sleep", "🌙", "Sommeil"), CardDef("suivi:body", "🌡️", "Corps"), CardDef("suivi:cycle", "🩸", "Cycle"),
         CardDef("suivi:mind", "💛", "Esprit"), CardDef("suivi:habits", "🍃", "Habitudes"), CardDef("suivi:journal", "📖", "Journal"),
         CardDef("moi:stats", "📊", "Statistiques"), CardDef("suivi:timeline", "🕰️", "Ma période"), CardDef("suivi:checkup", "🔎", "Comprendre"),
@@ -131,6 +131,7 @@ object HubCatalog {
                 CardDef("soins:pill", "🔁", "Pilule").takeIf { menstruating || hasPill },
                 CardDef("soins:agenda", "📅", "Agenda"),
                 CardDef("soins:docs", "📂", "Carnet de santé"),
+                CardDef("soins:mdph", "🧾", "Dossier MDPH"),
             ),
             SUIVI to listOfNotNull(
                 CardDef("suivi:sleep", "🌙", "Sommeil"),
@@ -237,6 +238,8 @@ object HubPreviews {
         val ml = com.medipote.app.domain.Water.ml(entry, water)
         return if (ml == 0) "Eau, et plus tard le reste" else "Eau : ${com.medipote.app.domain.Water.format(ml)} aujourd'hui"
     }
+
+    fun mdph(state: AppState): String = com.medipote.app.domain.Mdph.preview(state)
 
     fun me(state: AppState): String {
         val w = state.settings.wellbeing

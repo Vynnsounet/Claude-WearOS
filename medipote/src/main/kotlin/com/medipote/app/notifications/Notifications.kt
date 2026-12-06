@@ -28,7 +28,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE, DAY_END, PILL_LIMIT }
+enum class AlarmKind { DOSE, FOLLOW_UP, APPOINTMENT, WATER, STOCK, TEST, PRN_CHECK, SLEEP, SNOOZE, RENEWAL, RITUAL, RECAP, PRODUCT, SUPPORT, WIND_DOWN, RESUME, CHECKUP, WINDOW_END, VACCINE, DAY_END, PILL_LIMIT, MDPH }
 
 /** One planned alarm. [ref] identifies what it is about (an appointment id, for instance). */
 data class AlarmSpec(val kind: AlarmKind, val time: LocalDateTime, val ref: String = "") {
@@ -83,6 +83,12 @@ object ReminderPlanner {
                     val at = windowEndReminder(o) ?: return@forEach
                     if (at.isAfter(now)) alarms += AlarmSpec(AlarmKind.WINDOW_END, at, o.scheduled.toString())
                 }
+        }
+
+        // The tasks of the disability file that have a date: a small word that morning, if they are not done.
+        state.mdph?.tasks?.filter { !it.done && it.due != null }?.forEach { t ->
+            val at = t.due!!.atTime(9, 0)
+            if (at.isAfter(now) && at.isBefore(now.plusDays(3))) alarms += AlarmSpec(AlarmKind.MDPH, at, t.id)
         }
 
         // The pill: a word shortly before the time it can still be taken without losing protection, and one when that time has passed.
@@ -240,7 +246,7 @@ object ReminderPlanner {
             when {
                 !q.contains(a.time) -> a
                 a.kind == AlarmKind.WATER || a.kind == AlarmKind.WIND_DOWN -> null
-                a.kind in setOf(AlarmKind.STOCK, AlarmKind.RENEWAL, AlarmKind.CHECKUP, AlarmKind.VACCINE, AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.SLEEP, AlarmKind.DAY_END) -> a.copy(time = q.endAfter(a.time))
+                a.kind in setOf(AlarmKind.STOCK, AlarmKind.RENEWAL, AlarmKind.CHECKUP, AlarmKind.VACCINE, AlarmKind.RITUAL, AlarmKind.RECAP, AlarmKind.SLEEP, AlarmKind.DAY_END, AlarmKind.MDPH) -> a.copy(time = q.endAfter(a.time))
                 else -> a
             }
         }.distinctBy { it.key }
@@ -588,6 +594,14 @@ object Notifications {
         }
     }
 
+    fun showMdph(context: Context, state: AppState, taskId: String) {
+        val task = state.mdph?.tasks?.firstOrNull { it.id == taskId && !it.done } ?: return
+        post(
+            context, CHANNEL_APPOINTMENTS, "mdph:$taskId".hashCode(), "Dossier MDPH 🧾", task.text,
+            route = "treatments?card=soins:mdph&section=mdph:tasks",
+        )
+    }
+
     fun showDayEnd(context: Context, state: AppState, now: LocalDateTime) {
         if (!state.settings.dayEnd.enabled || com.medipote.app.domain.DayEnd.noted(state, now.toLocalDate())) return
         post(
@@ -741,6 +755,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 AlarmKind.RECAP -> Notifications.showRecap(context, state, repo.now())
                 AlarmKind.DAY_END -> Notifications.showDayEnd(context, state, repo.now())
                 AlarmKind.PILL_LIMIT -> Notifications.showPillLimit(context, state, spec.ref)
+                AlarmKind.MDPH -> Notifications.showMdph(context, state, spec.ref)
                 AlarmKind.PRODUCT -> Notifications.showProduct(context, state, spec.ref, repo.now())
                 AlarmKind.SUPPORT -> {
                     Notifications.showSupportFollowUp(context, state)

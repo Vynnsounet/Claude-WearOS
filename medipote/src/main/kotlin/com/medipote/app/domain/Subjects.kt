@@ -39,6 +39,7 @@ object Subjects {
     /** The subject cards (their sections are in the order shown). */
     val SECTIONS: Map<String, List<String>> = mapOf(
         "soins:docs" to listOf("soins:docs", "soins:vaccines", "suivi:labs", "link:emergency", "link:report"),
+        "soins:mdph" to listOf("mdph:progress", "mdph:tasks", "mdph:pros", "mdph:log", "mdph:info"),
         "suivi:sleep" to listOf("suivi:sleep", "stats:sleep", "help:sleep"),
         "suivi:body" to listOf("body:pain", "suivi:symptoms", "suivi:measures", "stats:body"),
         "suivi:cycle" to listOf("suivi:cycle", "stats:cycle"),
@@ -59,7 +60,7 @@ object Subjects {
     }
 
     private fun hubOf(card: String): String = when (card.substringBefore(':')) {
-        "soins" -> SOINS
+        "soins", "mdph" -> SOINS
         "moi" -> if (card == "moi:stats" || card == "moi:year") BILAN else MOI
         "bilan" -> BILAN
         "suivi", "mieux", "stats", "help", "habits", "mind" -> if (card == "suivi:timeline" || card == "suivi:checkup") BILAN else SUIVI
@@ -79,6 +80,7 @@ object Subjects {
             "soins:treatments" -> 0xFF43A047
             "soins:agenda" -> 0xFF4C8DD6
             "soins:docs" -> 0xFF78909C
+            "soins:mdph" -> 0xFFB0855B
             "suivi:timeline", "suivi:checkup", "moi:stats", "moi:year", "bilan:report" -> 0xFF7E57C2
             else -> 0xFFAB47BC
         }
@@ -90,6 +92,11 @@ object Subjects {
         "soins:vaccines" -> "💉" to "Vaccins"
         "suivi:labs" -> "🧪" to "Analyses"
         "link:emergency" -> "🚑" to "Fiche d'urgence"
+        "mdph:progress" -> "📍" to "Avancement"
+        "mdph:tasks" -> "✅" to "À faire"
+        "mdph:pros" -> "🧑‍⚕️" to "Qui voir"
+        "mdph:log" -> "📒" to "Suivi"
+        "mdph:info" -> "ℹ️" to "Infos"
         "link:report" -> "📄" to "Rapport médecin"
         "suivi:sleep" -> "✍️" to "Noter"
         "body:pain" -> "🩹" to "Douleurs"

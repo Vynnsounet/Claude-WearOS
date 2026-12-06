@@ -66,6 +66,20 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.50.0 — un onglet pour suivre mon dossier MDPH
+
+- **Une carte « 🧾 Dossier MDPH »** dans Soins (`soins:mdph`), avec cinq sections : **Avancement**, **À faire**, **Qui voir**, **Suivi**, **Infos**. Rien ne part nulle part : tout reste sur le téléphone.
+- **Avancement** : on choisit ce qu'on demande (RQTH, AAH, carte mobilité inclusion, PCH, orientation, autre), puis cinq étapes (je prépare, j'ai envoyé, en cours d'examen, décision reçue, recours). Une barre de progression
+  des tâches, « À faire en premier », et des dates : réponse attendue **en principe** 4 mois après l'envoi, recours **en principe** dans les 2 mois après la décision, toujours avec « vérifie sur le site de ta MDPH »
+  (`Mdph.dateNotes`). Passer une étape coche ce qu'elle dit (envoyé, accusé de réception, décision).
+- **À faire** : des tâches proposées selon ce qu'on demande (formulaire, projet de vie, certificat médical, journal de douleur, pièces d'identité, copies, envoi, suites…), cochables, avec une date facultative, plus
+  **ses propres tâches**. Une tâche datée sonne à 9 h la veille ou le jour même (`AlarmKind.MDPH`, silencieuse en pause douce et pendant les heures calmes).
+- **Qui voir** : une ligne par professionnel (médecin traitant, spécialiste, centre de la douleur, kiné, ergothérapeute, psy, assistant social, médecine du travail, emploi, MDPH, association), avec nom, téléphone, note
+  (« ce que je veux demander »), vu ou non, et un **rendez-vous qui va dans l'Agenda** (`mdph_<id>`, « Dossier MDPH : <rôle> »). Appeler d'un appui.
+- **Suivi** : un petit journal daté (ce qui s'est passé), le numéro de dossier, la MDPH du département, des notes libres ; raccourcis vers le journal de douleur, son PDF pour le médecin, et les documents.
+- **Infos** : comment ça se passe, ce qu'on peut demander, sources officielles. Le texte « c'est la MDPH qui décide, les règles et délais changent selon les départements » reste visible.
+- Données : `AppState.mdph` (`MdphFile`), absent des anciennes sauvegardes. La recherche trouve « mdph », « handicap », « rqth ».
+
 ### 1.49.0 — un corps plus fin, et une intensité pour chaque endroit
 
 - **Une intensité par endroit** : dans une note, chaque endroit choisi a sa propre ligne de 0 à 10 (cervicales à 6, lombaires à 8). Avec plusieurs endroits, une ligne « Même intensité partout » donne le même
