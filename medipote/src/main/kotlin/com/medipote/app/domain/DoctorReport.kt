@@ -24,6 +24,7 @@ enum class ReportPart(val label: String) {
     JOURNAL("Journal : forme et symptômes"),
     CYCLE("Cycle menstruel"),
     SYMPTOMS("Symptômes suivis"),
+    PAIN("Journal de douleur"),
 }
 
 sealed interface ReportBlock {
@@ -60,6 +61,7 @@ object DoctorReports {
             ReportPart.SLEEP_PRIVATE -> state.settings.sleep.sensitiveFactors && (state.sleep.any { n -> SleepFactors.noted(state, n).any(SleepFactors::isSensitive) } || (Consumptions.enabled(state) && state.consumptions.isNotEmpty()))
             ReportPart.JOURNAL -> state.journal.any { e -> e.hasJournal }
             ReportPart.SYMPTOMS -> state.symptomLog.isNotEmpty()
+            ReportPart.PAIN -> state.painLog.isNotEmpty()
             ReportPart.CYCLE -> state.profile?.menstruating == true && state.profile.cycle?.periodStarts?.isNotEmpty() == true
             else -> true
         }
@@ -80,6 +82,7 @@ object DoctorReports {
             if (ReportPart.SLEEP_PRIVATE in parts) sleepPrivate(state, today, days)?.let(::add)
             if (ReportPart.JOURNAL in parts) journal(state, start, today)?.let(::add)
             if (ReportPart.SYMPTOMS in parts) symptoms(state, today, days)?.let(::add)
+            if (ReportPart.PAIN in parts) pain(state, today, days)?.let(::add)
             if (ReportPart.CYCLE in parts) cycle(state, today)?.let(::add)
         }
         return DoctorReport(
@@ -369,6 +372,61 @@ object DoctorReports {
             muted = true,
         )
         return ReportSection(ReportPart.SYMPTOMS.label, blocks)
+    }
+
+    /** The pain diary: how often, how much, where, when, what it made hard, and the notes themselves (the latest 200). */
+    private fun pain(state: AppState, today: LocalDate, days: Int): ReportSection? {
+        val s = Pain.summary(state, today, days)
+        if (s.entries == 0) return null
+        val from = today.minusDays(days - 1L)
+        val list = Pain.between(state, from, today)
+        val blocks = mutableListOf<ReportBlock>()
+        blocks += ReportBlock.Facts(
+            listOfNotNull(
+                "Période" to "${from.format(date)} au ${today.format(date)} ($days jours)",
+                "Notes" to "${s.entries}",
+                "Jours avec douleur" to "${s.daysWithPain} sur $days",
+                "Intensité moyenne" to Pain.avgText(s.average),
+                "Intensité la plus forte" to "${s.max}/10",
+                "Notes à 7/10 ou plus" to "${s.strong}",
+                s.moments.firstOrNull()?.let { (m, n) -> "Moment le plus fréquent" to "${m.label} ($n notes)" },
+            ),
+        )
+        if (s.zones.isNotEmpty()) {
+            blocks += ReportBlock.Subtitle("Où")
+            blocks += ReportBlock.Table(
+                listOf("Zone", "Notes", "Intensité moyenne", "Plus forte"),
+                s.zones.take(15).map { z -> listOf(z.zone.label, "${z.count}", "%.1f/10".format(FR, z.average), "${z.max}/10") },
+                listOf(0.46f, 0.12f, 0.24f, 0.18f),
+            )
+        }
+        if (s.impacts.isNotEmpty()) {
+            blocks += ReportBlock.Subtitle("Ce que la douleur a rendu difficile")
+            blocks += ReportBlock.Paragraph(s.impacts.joinToString(", ") { "${Pain.impactLabel(it.first)} (${it.second} notes)" })
+        }
+        if (s.kinds.isNotEmpty()) blocks += ReportBlock.Paragraph("Comment elle est décrite : " + s.kinds.joinToString(", ") { "${Pain.kindLabel(it.first).lowercase()} (${it.second})" })
+        val points = (0 until days).mapNotNull { back ->
+            val d = today.minusDays((days - 1 - back).toLong())
+            Pain.on(state, d).maxOfOrNull { it.intensity }?.let { d.atTime(12, 0) to listOf(it.toDouble()) }
+        }
+        if (points.size >= 2) blocks += ReportBlock.Chart("Douleur la plus forte de chaque jour (sur 10)", points, { v -> "${v.toInt()}/10" }, null)
+        blocks += ReportBlock.Subtitle("Les notes" + if (list.size > 200) " (les 200 plus récentes sur ${list.size})" else "")
+        blocks += ReportBlock.Table(
+            listOf("Date", "Où", "/10", "Comment", "Gêne", "Remarque"),
+            list.sortedByDescending { it.at }.take(200).map { e ->
+                listOf(
+                    e.at.format(DateTimeFormatter.ofPattern("dd/MM HH:mm", FR)), Pain.zoneLabels(e.zones), "${e.intensity}",
+                    e.kinds.joinToString(", ") { Pain.kindLabel(it).lowercase() }.ifEmpty { "—" },
+                    e.impacts.joinToString(", ") { Pain.impactLabel(it).lowercase() }.ifEmpty { "—" }, e.note.ifBlank { "—" },
+                )
+            },
+            listOf(0.13f, 0.27f, 0.06f, 0.16f, 0.19f, 0.19f),
+        )
+        blocks += ReportBlock.Paragraph(
+            "Journal tenu par la personne : l'intensité va de 0 (pas de douleur) à 10 (la pire douleur imaginable). Ce sont des observations, pas un diagnostic ; elles complètent l'examen et le certificat médical sans les remplacer.",
+            muted = true,
+        )
+        return ReportSection(ReportPart.PAIN.label, blocks)
     }
 
     private fun cycle(state: AppState, today: LocalDate): ReportSection? {

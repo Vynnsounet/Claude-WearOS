@@ -529,6 +529,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A card of a hub page was opened: counted on the phone, to order the cards and suggest tidying. */
+    /** Notes (or edits) a note of the pain diary. */
+    fun savePain(entry: com.medipote.app.data.PainEntry) {
+        repo.update { com.medipote.app.domain.Pain.save(it, entry) }
+        _events.trySend(UiEvent.Message("Douleur notée"))
+    }
+
+    fun deletePain(id: String) = repo.update { com.medipote.app.domain.Pain.delete(it, id) }
+
     /** Notes [count] of what the person follows (alcohol, tobacco…) for today: nothing is rewarded or scored. */
     fun setConsumption(kind: com.medipote.app.data.ConsumptionKind, name: String, count: Int) {
         val today = repo.now().toLocalDate()

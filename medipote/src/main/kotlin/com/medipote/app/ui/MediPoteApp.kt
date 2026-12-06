@@ -321,6 +321,7 @@ fun MediPoteApp(vm: AppViewModel) {
             onSymptoms = { nav.navigate("symptoms") },
             onSoftDay = { nav.navigate("softday") },
             onNoteDay = { nav.navigate("note_day") },
+            onPain = { nav.navigate("pain_entry") },
             onConsumption = { vm.addConsumption(it) },
             onOtherDrink = { nav.navigate("suivi?card=suivi:habits&section=habits:drinks") { popUpTo("home") } },
             onOpenConsumptions = { nav.navigate("suivi?card=suivi:habits&section=habits:consumption") { popUpTo("home") } },
@@ -431,6 +432,12 @@ fun MediPoteApp(vm: AppViewModel) {
                     onSoftDay = { nav.navigate("softday") },
                     onZones = vm::setSymptomZones,
                 ) else com.medipote.app.ui.subjects.WellbeingInvite { nav.navigate("wellbeing_me") }
+                "body:pain" -> com.medipote.app.ui.pain.PainPanel(
+                    state, now,
+                    onNew = { nav.navigate("pain_entry") },
+                    onOpen = { nav.navigate("pain_entry?id=${Uri.encode(it)}") },
+                    onReport = { nav.navigate("report_pain") },
+                )
                 "stats:body" -> com.medipote.app.ui.stats.SubjectStats("body", state, now, onManageSymptoms = { nav.navigate("wellbeing_me") })
                 "suivi:cycle" -> {
                     // During the period, protection and medication come first; the rest of the month, after the cycle.
@@ -669,6 +676,7 @@ fun MediPoteApp(vm: AppViewModel) {
                             HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("settings?section=sleep") },
                         )
                         val bodySections = listOf(
+                            HubSection("body:pain", "🩹", "Douleurs"),
                             HubSection("suivi:symptoms", "🌡️", "Symptômes"),
                             HubSection("suivi:measures", "🩺", "Mesures"),
                             HubSection("stats:body", "📊", "Mes chiffres"),
@@ -736,6 +744,22 @@ fun MediPoteApp(vm: AppViewModel) {
                     }
                 }
 
+                composable(
+                    "pain_entry?id={id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id")
+                    val existing = id?.let { i -> state.painLog.firstOrNull { it.id == i } }
+                    com.medipote.app.ui.pain.PainEntryScreen(
+                        existing, now,
+                        onSave = { vm.savePain(it); nav.popBackStack() },
+                        onDelete = { existing?.let { vm.deletePain(it.id) }; nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+                composable("report_pain") {
+                    com.medipote.app.ui.report.ReportScreen(state, now, onMessage = vm::message, onBack = { nav.popBackStack() }, onlyPart = com.medipote.app.domain.ReportPart.PAIN)
+                }
                 composable("pill_missed") {
                     com.medipote.app.ui.pill.PillMissedScreen(
                         state, now,

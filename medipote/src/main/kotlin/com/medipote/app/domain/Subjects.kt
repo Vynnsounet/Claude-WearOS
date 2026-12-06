@@ -40,7 +40,7 @@ object Subjects {
     val SECTIONS: Map<String, List<String>> = mapOf(
         "soins:docs" to listOf("soins:docs", "soins:vaccines", "suivi:labs", "link:emergency", "link:report"),
         "suivi:sleep" to listOf("suivi:sleep", "stats:sleep", "help:sleep"),
-        "suivi:body" to listOf("suivi:symptoms", "suivi:measures", "stats:body"),
+        "suivi:body" to listOf("body:pain", "suivi:symptoms", "suivi:measures", "stats:body"),
         "suivi:cycle" to listOf("suivi:cycle", "stats:cycle"),
         "suivi:mind" to listOf("mieux:softday", "mind:feel", "stats:mind"),
         "suivi:habits" to listOf("habits:water", "habits:drinks", "habits:consumption", "stats:habits"),
@@ -92,6 +92,7 @@ object Subjects {
         "link:emergency" -> "🚑" to "Fiche d'urgence"
         "link:report" -> "📄" to "Rapport médecin"
         "suivi:sleep" -> "✍️" to "Noter"
+        "body:pain" -> "🩹" to "Douleurs"
         "suivi:symptoms" -> "🌡️" to "Symptômes"
         "suivi:measures" -> "🩺" to "Mesures"
         "suivi:cycle" -> "✍️" to "Cycle"

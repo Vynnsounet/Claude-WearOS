@@ -48,6 +48,7 @@ object DayFactors {
     internal fun outcomes(state: AppState): List<String> = buildList {
         add("mood"); add("physical")
         if (state.energyLog.isNotEmpty() || state.energy != null) add("energy")
+        if (state.painLog.isNotEmpty()) add("pain")
         if (Wellbeing.enabled(state)) Wellbeing.tracked(state).forEach { add("symptom:$it") }
     }
 
@@ -55,10 +56,11 @@ object DayFactors {
         outcome == "mood" -> "Moral"
         outcome == "physical" -> "Forme physique"
         outcome == "energy" -> "Énergie"
+        outcome == "pain" -> "Douleur"
         else -> Wellbeing.name(outcome.removePrefix("symptom:"))
     }
 
-    private fun scaleMax(outcome: String) = if (outcome == "energy") 3 else 5
+    private fun scaleMax(outcome: String) = when (outcome) { "energy" -> 3; "pain" -> 10; else -> 5 }
 
     /** The day's value of [outcome], null when the day says nothing about it. */
     internal fun value(state: AppState, date: LocalDate, outcome: String): Double? {
@@ -67,6 +69,9 @@ object DayFactors {
             outcome == "mood" -> entry.mental?.toDouble()
             outcome == "physical" -> entry.physical?.toDouble()
             outcome == "energy" -> Wellbeing.energyOn(state, date)?.toDouble()
+            // The strongest note of the day; a day with other notes and none of pain counts as a day without pain.
+            outcome == "pain" -> Pain.on(state, date).maxOfOrNull { it.intensity }?.toDouble()
+                ?: if (entry.hasJournal || state.symptomLog.any { it.date == date } || state.sleep.any { it.date == date }) 0.0 else null
             else -> {
                 // A symptom not noted on a day the person did note something counts as absent.
                 val id = outcome.removePrefix("symptom:")
@@ -130,7 +135,7 @@ object DayFactors {
         val result = mutableListOf<DayEffect>()
         for (outcome in outcomes(state)) {
             val values = dates.associateWith { value(state, it, outcome) }
-            val threshold = if (outcome == "energy") MIN_DIFF_ENERGY else MIN_DIFF
+            val threshold = when (outcome) { "energy" -> MIN_DIFF_ENERGY; "pain" -> MIN_DIFF * 2; else -> MIN_DIFF }
             val found = keys.mapNotNull { key ->
                 val known = dates.filter { values[it] != null && factors.getValue(it).containsKey(key) }
                 val with = known.filter { factors.getValue(it).getValue(key) }
@@ -145,7 +150,7 @@ object DayFactors {
             kept.forEach { (key, diff, sets) ->
                 result += DayEffect(
                     outcome, label(outcome), key, whenText(key), emoji(key), sets.first.size, sets.second.size, diff,
-                    worseWhenHigher = outcome.startsWith("symptom:"),
+                    worseWhenHigher = outcome.startsWith("symptom:") || outcome == "pain",
                     sensitive = key.startsWith("ev:") && SleepFactors.isSensitive(key.removePrefix("ev:")),
                     scaleMax = scaleMax(outcome), strength = abs(diff) / threshold,
                 )

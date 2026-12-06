@@ -64,13 +64,16 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportScreen(state: AppState, now: LocalDateTime, onMessage: (String) -> Unit, onBack: () -> Unit) {
+fun ReportScreen(state: AppState, now: LocalDateTime, onMessage: (String) -> Unit, onBack: () -> Unit, onlyPart: com.medipote.app.domain.ReportPart? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val available = remember(state) { DoctorReports.availableParts(state) }
-    var days by rememberSaveable { mutableStateOf(90) }
+    // From the pain diary: only the diary at first, over 6 months (a disability file looks at the long run).
+    var days by rememberSaveable { mutableStateOf(if (onlyPart != null) 180 else 90) }
     // The private sleep factors are never ticked for the person: they choose to add them.
-    var parts by remember { mutableStateOf(available.toSet() - com.medipote.app.domain.ReportPart.SLEEP_PRIVATE) }
+    var parts by remember {
+        mutableStateOf(if (onlyPart != null && onlyPart in available) setOf(onlyPart) else available.toSet() - com.medipote.app.domain.ReportPart.SLEEP_PRIVATE)
+    }
     var busy by remember { mutableStateOf(false) }
     var pdf by remember { mutableStateOf<File?>(null) }
 

@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Le journal de douleur (1.48)
+
+Dans Suivi › Corps › **Douleurs** : à chaque fois que ça fait mal, une note avec l'**heure**, l'**endroit** sur le corps (cervicales, dorsales, lombaires, chaque partie des bras et des jambes, droite ou gauche),
+l'**intensité de 0 à 10**, et si tu veux ce que ça rend difficile. Tu vois la douleur évoluer (moyenne, plus forte, endroits les plus touchés, moment de la journée), ce qui va avec, et tu peux préparer un **PDF du journal**
+à montrer à ton médecin ou à joindre à un dossier MDPH. Le certificat médical reste celui de ton médecin : le journal le complète, il ne le remplace pas.
+
 ## Pilule oubliée (1.46)
 
 **« J'ai oublié ma pilule : que faire ? »** : à partir du type de ta pilule (combinée, désogestrel, lévonorgestrel seul, drospirénone seule), de ton retard, de l'endroit où tu en es de la plaquette et

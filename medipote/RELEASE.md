@@ -66,6 +66,24 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.48.0 — le journal de douleur
+
+- **Suivi › Corps › 🩹 Douleurs** (`PainPanel`, `PainEntryScreen`) : une note chaque fois que ça fait mal, autant qu'on veut dans la journée. Chaque note a **l'heure** (modifiable,
+  même plus tard), **l'endroit** sur le corps, **l'intensité de 0 à 10**, et, si on veut, **comment c'est** (élancement, brûlure, étau, décharge, fourmillements, engourdissement, crampe,
+  sourde, pulsation, raideur), **ce que ça rend difficile** (dormir, marcher, rester debout ou assis, porter, se laver, cuisiner, travailler, conduire, se concentrer, escaliers, saisir) et un mot.
+- **Le corps, plus fin** (`PainZone`, `PainMap`) : face et dos à toucher, ou la liste par région en dessous (pour les petits endroits et les lecteurs d'écran). **Dos** : cervicales, dorsales hautes et basses,
+  lombaires, sacrum et coccyx, fessiers. **Bras** : épaule, bras, coude, avant-bras, poignet, main, droite et gauche. **Jambes** : hanche, cuisse, genou, jambe (tibia, mollet), cheville, pied, droite et
+  gauche. Et la tête, le visage, le cou, la poitrine, le ventre, le bassin, « tout le corps ». Plusieurs endroits peuvent partager une note.
+- **Le suivi** : sur 7, 30 ou 90 jours, le nombre de notes et de jours avec douleur, l'intensité moyenne et la plus forte, les notes à 7/10 ou plus, les endroits les plus notés (avec leur moyenne), le
+  moment de la journée, ce que ça a rendu difficile ; une courbe de la douleur la plus forte de chaque jour (de chaque semaine au-delà d'un mois) ; les dernières notes, à rouvrir.
+- **Ce qui va avec** : « Ce qui change tes jours » compare maintenant aussi la **douleur** (la note la plus forte du jour) : après une nuit courte, un soir de café, les jours de peu d'eau… avec les mêmes minimums de jours.
+- **Pour un dossier MDPH** : un encart dit que c'est le certificat médical, rempli par le médecin, qui compte avant tout, que le journal montre la fréquence, l'intensité et la gêne dans la vie de tous les jours, et ne garantit aucune décision.
+  « Préparer mon journal de douleur » ouvre le rapport PDF avec **seulement** le journal, sur 6 mois (1 mois à 1 an au choix) : faits (période, nombre de notes, jours avec douleur, moyenne, maximum, moment le plus fréquent),
+  tableau des endroits, ce que ça a rendu difficile, courbe, puis les notes elles-mêmes (les 200 plus récentes), avec la mention « observations, pas un diagnostic ». Il se coche aussi dans le rapport habituel.
+- « + Noter » : « Une douleur ». La recherche trouve « douleur », « dos », « cervicales », « mdph »…
+- Une mention de prudence reste visible sur la note : douleur nouvelle, très forte, avec fièvre, perte de force ou de sensibilité, ou dans la poitrine : voir un médecin, ou le 15 en urgence.
+- Tests : `V48Test` (corps, nettoyage des notes, résumé, comparaison des jours, rapport), `V48ScreensTest`.
+
 ### 1.47.0 — une plage horaire qui passe minuit
 
 - **Une prise peut se prendre « entre 23 h et 2 h du matin »** : dans le réglage d'une prise, « Dans une plage » accepte une fin avant le début. Elle compte alors pour le lendemain

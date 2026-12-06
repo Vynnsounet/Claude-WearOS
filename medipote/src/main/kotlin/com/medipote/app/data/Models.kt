@@ -45,6 +45,8 @@ data class AppState(
     val snoozes: List<Snooze> = emptyList(),
     /** Symptoms felt, with their intensity, newest first. */
     val symptomLog: List<SymptomNote> = emptyList(),
+    /** The pain diary: where, when and how much it hurt, as many notes a day as the person wants. */
+    val painLog: List<PainEntry> = emptyList(),
     /** Small missions and steps done on hard days, newest first. */
     val wins: List<SmallWin> = emptyList(),
     /** Tasks cut into steps. */
