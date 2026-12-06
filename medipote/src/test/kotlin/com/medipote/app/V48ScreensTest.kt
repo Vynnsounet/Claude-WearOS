@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -58,12 +60,17 @@ class V48ScreensTest {
     }
 
     @Test
-    fun severalPlacesAndTheKindAndWhatItMadeHard() {
+    fun severalPlaces_eachWithItsOwnIntensity_andTheKindAndWhatItMadeHard() {
         var saved: PainEntry? = null
         show { PainEntryScreen(null, now, { saved = it }, {}, {}) }
         compose.onNodeWithText("Bas du dos (lombaires)").performClick()
         compose.onNodeWithText("Genou gauche").performClick()
-        compose.onNodeWithText("6").performClick()
+        // « same everywhere » first, then one row of 0 to 10 for each place: the lumbar at 6, the knee at 9
+        compose.onNodeWithText("Même intensité partout").assertExists()
+        compose.onAllNodesWithText("6")[1].performClick()
+        compose.onAllNodesWithText("9")[2].performClick()
+        compose.onNodeWithText("6/10 : modérée").assertExists()
+        compose.onNodeWithText("9/10 : très forte").assertExists()
         compose.onNodeWithText("Comment c'est ? (facultatif)").performClick()
         compose.onNodeWithText("Brûlure").performClick()
         compose.onNodeWithText("Qu'est-ce que ça rend difficile ? (facultatif)").performClick()
@@ -71,8 +78,42 @@ class V48ScreensTest {
         compose.onNodeWithText("Enregistrer").performClick()
         val n = saved!!
         assertEquals(setOf("p_lumbar", "p_knee_l"), n.zones.toSet())
+        assertEquals(mapOf("p_lumbar" to 6, "p_knee_l" to 9), n.levels)
+        assertEquals("the note is worth its strongest place", 9, n.intensity)
         assertEquals(listOf("burning"), n.kinds)
         assertEquals(listOf("walk"), n.impacts)
+    }
+
+    @Test
+    fun everyPlaceNeedsItsIntensity_orTheSameForAll() {
+        var saved: PainEntry? = null
+        show { PainEntryScreen(null, now, { saved = it }, {}, {}) }
+        compose.onNodeWithText("Cervicales, nuque").performClick()
+        compose.onNodeWithText("Bas du dos (lombaires)").performClick()
+        compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
+        compose.onAllNodesWithText("4")[1].performClick()
+        // one place still has none
+        compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
+        compose.onAllNodesWithText("7")[0].performClick() // the same for all
+        compose.onNodeWithText("Enregistrer").assertIsEnabled().performClick()
+        assertEquals(mapOf("p_cervical" to 7, "p_lumbar" to 7), saved!!.levels)
+    }
+
+    @Test
+    fun aPlaceOffersItsFinerPlaces_andASearchFindsAnyPlace() {
+        var saved: PainEntry? = null
+        show { PainEntryScreen(null, now, { saved = it }, {}, {}) }
+        compose.onNodeWithText("Pouce droit").assertDoesNotExist()
+        compose.onNodeWithText("Main droite").performClick()
+        compose.onNodeWithText("Préciser : Main droite").assertExists()
+        compose.onNodeWithText("Pouce droit").performClick()
+        // by name
+        compose.onNodeWithText("Chercher un endroit (genou, pouce, lombaires…)").performTextInput("achille")
+        compose.onNodeWithText("Tendon d'Achille gauche").assertExists()
+        compose.onNodeWithText("Tendon d'Achille gauche").performClick()
+        compose.onAllNodesWithText("5")[0].performClick()
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals(setOf("p_hand_r", "p_hand_r:thumb", "p_ankle_l:achilles"), saved!!.zones.toSet())
     }
 
     @Test
@@ -95,7 +136,7 @@ class V48ScreensTest {
     @Test
     fun theDiaryShowsTheFiguresTheListAndTheWayToTheReport() {
         var s = AppState()
-        s = Pain.save(s, PainEntry("1", now.minusHours(2), listOf("p_cervical"), 8, listOf("stabbing"), listOf("work")))
+        s = Pain.save(s, PainEntry("1", now.minusHours(2), listOf("p_cervical"), 8, emptyMap(), listOf("stabbing"), listOf("work")))
         s = Pain.save(s, PainEntry("2", now.minusDays(1), listOf("p_lumbar"), 6))
         var opened: String? = null
         var report = 0

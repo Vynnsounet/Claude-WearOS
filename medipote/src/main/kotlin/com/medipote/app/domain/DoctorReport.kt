@@ -393,7 +393,7 @@ object DoctorReports {
             ),
         )
         if (s.zones.isNotEmpty()) {
-            blocks += ReportBlock.Subtitle("Où")
+            blocks += ReportBlock.Subtitle("Où, et avec quelle intensité")
             blocks += ReportBlock.Table(
                 listOf("Zone", "Notes", "Intensité moyenne", "Plus forte"),
                 s.zones.take(15).map { z -> listOf(z.zone.label, "${z.count}", "%.1f/10".format(FR, z.average), "${z.max}/10") },
@@ -415,7 +415,7 @@ object DoctorReports {
             listOf("Date", "Où", "/10", "Comment", "Gêne", "Remarque"),
             list.sortedByDescending { it.at }.take(200).map { e ->
                 listOf(
-                    e.at.format(DateTimeFormatter.ofPattern("dd/MM HH:mm", FR)), Pain.zoneLabels(e.zones), "${e.intensity}",
+                    e.at.format(DateTimeFormatter.ofPattern("dd/MM HH:mm", FR)), Pain.placesWithLevels(e), "${e.intensity}",
                     e.kinds.joinToString(", ") { Pain.kindLabel(it).lowercase() }.ifEmpty { "—" },
                     e.impacts.joinToString(", ") { Pain.impactLabel(it).lowercase() }.ifEmpty { "—" }, e.note.ifBlank { "—" },
                 )

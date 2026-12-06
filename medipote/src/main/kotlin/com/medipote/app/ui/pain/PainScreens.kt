@@ -122,7 +122,7 @@ fun PainPanel(state: AppState, now: LocalDateTime, onNew: () -> Unit, onOpen: (S
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${e.at.format(dayMonth)} · ${e.at.format(hourMinute)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(Pain.zoneLabels(e.zones), style = MaterialTheme.typography.bodyLarge)
+                            Text(Pain.placesWithLevels(e), style = MaterialTheme.typography.bodyLarge)
                             val more = (e.kinds.map(Pain::kindLabel) + e.impacts.map { "gêne : ${Pain.impactLabel(it).lowercase()}" }).joinToString(" · ")
                             if (more.isNotEmpty()) Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -155,7 +155,10 @@ fun PainEntryScreen(existing: PainEntry?, now: LocalDateTime, onSave: (PainEntry
     var date by rememberSaveable { mutableStateOf(start.toLocalDate()) }
     var minute by rememberSaveable { mutableIntStateOf(start.hour * 60 + start.minute) }
     var zones by rememberSaveable { mutableStateOf(existing?.zones ?: emptyList()) }
-    var intensity by rememberSaveable { mutableStateOf(existing?.intensity) }
+    // How much each place hurt, as « id=level » (a list saves cleanly): the places chosen without a level yet have none.
+    var levelsRaw by rememberSaveable { mutableStateOf(existing?.let { e -> e.zones.map { "$it=${Pain.level(e, it)}" } } ?: emptyList()) }
+    val levels = remember(levelsRaw) { levelsRaw.mapNotNull { it.split('=').let { p -> p.getOrNull(1)?.toIntOrNull()?.let { n -> p[0] to n } } }.toMap() }
+    fun setLevel(id: String, n: Int) { levelsRaw = levelsRaw.filter { !it.startsWith("$id=") } + "$id=$n" }
     var kinds by rememberSaveable { mutableStateOf(existing?.kinds ?: emptyList()) }
     var impacts by rememberSaveable { mutableStateOf(existing?.impacts ?: emptyList()) }
     var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
@@ -177,9 +180,10 @@ fun PainEntryScreen(existing: PainEntry?, now: LocalDateTime, onSave: (PainEntry
             Surface(tonalElevation = 3.dp) {
                 Button(
                     onClick = {
-                        onSave(PainEntry(existing?.id ?: UUID.randomUUID().toString(), at, zones, intensity ?: 0, kinds, impacts, note))
+                        val lv = zones.associateWith { levels[it] ?: 0 }
+                        onSave(PainEntry(existing?.id ?: UUID.randomUUID().toString(), at, zones, lv.values.maxOrNull() ?: 0, lv, kinds, impacts, note))
                     },
-                    enabled = zones.isNotEmpty() && intensity != null && !future,
+                    enabled = zones.isNotEmpty() && zones.all { it in levels } && !future,
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
                 ) { Text("Enregistrer") }
             }
@@ -201,11 +205,29 @@ fun PainEntryScreen(existing: PainEntry?, now: LocalDateTime, onSave: (PainEntry
             PainMap(zones, { zones = it })
 
             SectionTitle("À combien sur 10 ?")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                (0..10).forEach { n -> FilterChip(selected = intensity == n, onClick = { intensity = n }, label = { Text("$n") }) }
+            if (zones.isEmpty()) {
+                Text("Choisis d'abord où ça fait mal : tu noteras ensuite l'intensité de chaque endroit.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                if (zones.size >= 2) {
+                    Text("Même intensité partout", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        (0..10).forEach { n -> FilterChip(selected = zones.all { levels[it] == n }, onClick = { zones.forEach { z -> setLevel(z, n) } }, label = { Text("$n") }) }
+                    }
+                }
+                zones.forEach { id ->
+                    val label = Pain.zoneOf(id)?.label ?: id
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(label, style = MaterialTheme.typography.titleSmall)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                (0..10).forEach { n -> FilterChip(selected = levels[id] == n, onClick = { setLevel(id, n) }, label = { Text("$n") }) }
+                            }
+                            levels[id]?.let { Text("$it/10 : ${Pain.word(it)}", style = MaterialTheme.typography.bodySmall) }
+                                ?: Text("0 = pas de douleur · 10 = la pire douleur imaginable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
-            intensity?.let { Text("$it/10 : ${Pain.word(it)}", style = MaterialTheme.typography.bodyMedium) }
-                ?: Text("0 = pas de douleur · 10 = la pire douleur imaginable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Fold("pain:kinds", "Comment c'est ? (facultatif)", defaultOpen = kinds.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

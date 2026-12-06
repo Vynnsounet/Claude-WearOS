@@ -66,6 +66,20 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.49.0 — un corps plus fin, et une intensité pour chaque endroit
+
+- **Une intensité par endroit** : dans une note, chaque endroit choisi a sa propre ligne de 0 à 10 (cervicales à 6, lombaires à 8). Avec plusieurs endroits, une ligne « Même intensité partout » donne le même
+  chiffre à tous d'un seul appui. La note vaut son endroit le plus fort (`PainEntry.intensity`), et `PainEntry.levels` garde le chiffre de chaque endroit ; une ancienne note, sans chiffres par endroit,
+  garde le sien pour tous. Un endroit sans chiffre empêche d'enregistrer, pour que rien ne soit noté « à 0 » par oubli.
+- **Des endroits plus précis** (`PainPlaces`) : en plus des 37 zones du schéma, environ **120 endroits fins**, qui apparaissent sous une zone dès qu'on la choisit (« Préciser : Main droite »). Par exemple :
+  paume, dos de la main, pouce, index, majeur, annulaire, auriculaire ; omoplate, clavicule, biceps, triceps, intérieur et extérieur du coude ; base du crâne, bas de la nuque, trapèzes ; lombaires hautes (L1–L3) et basses (L4–L5),
+  sacro-iliaques, coccyx ; devant, arrière, extérieur et intérieur de la cuisse ; rotule, creux du genou, intérieur et extérieur du genou ; tibia, mollet ; cheville intérieure et extérieure, tendon d'Achille ; talon, voûte,
+  plante, dessus du pied, gros orteil, autres orteils ; tempes, mâchoire (ATM), œil, oreilles, sinus ; sternum, seins, côtes, flancs, nombril, aines, pubis.
+- **Une recherche d'endroit** sous le schéma : « genou », « pouce droit », « lombaires basses », « achille »… (accents et majuscules sans importance).
+- Les noms s'accordent avec le côté (« Pouce droit », « Paume droite », « Rotule gauche »).
+- Le suivi compte **chaque endroit avec son propre chiffre** (moyenne, plus forte) ; le rapport affiche « Cervicales, nuque (6/10), Bas du dos (lombaires) (8/10) » quand les endroits n'ont pas fait aussi mal.
+- Tests : `V49Test` (endroits, accords, recherche, chiffres par endroit, résumé, rapport, anciennes notes), `V48ScreensTest` (chiffre par endroit, précisions, recherche).
+
 ### 1.48.0 — le journal de douleur
 
 - **Suivi › Corps › 🩹 Douleurs** (`PainPanel`, `PainEntryScreen`) : une note chaque fois que ça fait mal, autant qu'on veut dans la journée. Chaque note a **l'heure** (modifiable,

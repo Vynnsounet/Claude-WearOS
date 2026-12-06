@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.medipote.app.domain.BodyView
 import com.medipote.app.domain.PainGroup
+import com.medipote.app.domain.PainPlaces
 import com.medipote.app.domain.PainZone
 
 /** Where each zone sits on a 100 × 220 drawing seen from the front; the back view mirrors the right and left ones. */
@@ -94,16 +97,20 @@ internal fun painZoneAt(view: BodyView, x: Float, y: Float): PainZone? =
 
 /**
  * The body to touch, front and back, with every place of the arms, the back and the legs: one tap puts the place in, a second one takes it out. The same
- * places are listed below, by region, as buttons: for small places, and for screen readers.
+ * places are listed below, by region, as buttons: for small places, and for screen readers. A place that is chosen offers its finer places underneath
+ * (the thumb under the hand, the lower lumbar under the back), and a search finds any place by its name.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PainMap(selected: List<String>, onChange: (List<String>) -> Unit, modifier: Modifier = Modifier) {
     var view by remember { mutableStateOf(BodyView.BACK) }
-    val toggle = { zone: PainZone -> onChange(if (zone.id in selected) selected - zone.id else selected + zone.id) }
+    var query by remember { mutableStateOf("") }
+    val toggle = { id: String -> onChange(if (id in selected) selected - id else selected + id) }
     val base = MaterialTheme.colorScheme.surfaceContainerHighest
     val picked = MaterialTheme.colorScheme.primary
     val edge = MaterialTheme.colorScheme.outlineVariant
+    // A zone of the figure is lit when it, or a finer place inside it, is chosen.
+    val lit = remember(selected) { selected.mapNotNull { PainPlaces.zoneIdOf(it) }.toSet() }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FilterChip(selected = view == BodyView.FRONT, onClick = { view = BodyView.FRONT }, label = { Text("De face") })
@@ -115,7 +122,7 @@ fun PainMap(selected: List<String>, onChange: (List<String>) -> Unit, modifier: 
                 .pointerInput(view) {
                     detectTapGestures { p ->
                         val unit = size.width / 100f
-                        painZoneAt(view, p.x / unit, p.y / unit)?.let(toggle)
+                        painZoneAt(view, p.x / unit, p.y / unit)?.let { toggle(it.id) }
                     }
                 },
         ) {
@@ -125,8 +132,19 @@ fun PainMap(selected: List<String>, onChange: (List<String>) -> Unit, modifier: 
                 val tl = Offset(r.left * unit, r.top * unit)
                 val sz = Size(r.width * unit, r.height * unit)
                 val corner = CornerRadius(minOf(sz.width, sz.height) / 2.4f)
-                drawRoundRect(if (zone.id in selected) picked else base, tl, sz, corner)
+                drawRoundRect(if (zone.id in lit) picked else base, tl, sz, corner)
                 drawRoundRect(edge, tl, sz, corner, style = Stroke(width = 1.5f))
+            }
+        }
+        OutlinedTextField(
+            value = query, onValueChange = { query = it.take(30) }, singleLine = true,
+            label = { Text("Chercher un endroit (genou, pouce, lombaires…)") }, modifier = Modifier.fillMaxWidth(),
+        )
+        val found = remember(query) { PainPlaces.search(query).take(30) }
+        if (query.isNotBlank()) {
+            if (found.isEmpty()) Text("Aucun endroit ne correspond.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                found.forEach { p -> FilterChip(selected = p.id in selected, onClick = { toggle(p.id) }, label = { Text(p.label) }) }
             }
         }
         // Every place, by region: the sure way to reach a small place.
@@ -135,7 +153,17 @@ fun PainMap(selected: List<String>, onChange: (List<String>) -> Unit, modifier: 
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("${group.emoji}  ${group.label}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    zones.forEach { zone -> FilterChip(selected = zone.id in selected, onClick = { toggle(zone) }, label = { Text(zone.label) }) }
+                    zones.forEach { zone -> FilterChip(selected = zone.id in selected, onClick = { toggle(zone.id) }, label = { Text(zone.label) }) }
+                }
+                // The finer places of the zones chosen (or having a finer place chosen).
+                zones.filter { it.id in lit }.forEach { zone ->
+                    val children = PainPlaces.childrenOf(zone.id)
+                    if (children.isNotEmpty()) {
+                        Text("Préciser : ${zone.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            children.forEach { c -> FilterChip(selected = c.id in selected, onClick = { toggle(c.id) }, label = { Text(c.label) }) }
+                        }
+                    }
                 }
             }
         }

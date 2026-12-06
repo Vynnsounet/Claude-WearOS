@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Un corps plus fin, une intensité par endroit (1.49)
+
+Dans le journal de douleur, **chaque endroit a son propre chiffre** (cervicales à 6, lombaires à 8), et choisir une zone propose des **endroits plus précis** (le pouce, les lombaires basses, le tendon d'Achille, la mâchoire…),
+avec une **recherche** par nom. Le rapport montre chaque endroit avec son intensité.
+
 ## Le journal de douleur (1.48)
 
 Dans Suivi › Corps › **Douleurs** : à chaque fois que ça fait mal, une note avec l'**heure**, l'**endroit** sur le corps (cervicales, dorsales, lombaires, chaque partie des bras et des jambes, droite ou gauche),

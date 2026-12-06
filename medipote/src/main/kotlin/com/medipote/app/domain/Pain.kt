@@ -70,7 +70,7 @@ enum class PainMoment(val label: String, val range: IntRange) {
     }
 }
 
-data class PainZoneStat(val zone: PainZone, val count: Int, val average: Double, val max: Int)
+data class PainZoneStat(val zone: PainPlace, val count: Int, val average: Double, val max: Int)
 
 /** The diary over a period, in plain figures: how often, how much, where, when, and what it made hard. */
 data class PainSummary(
@@ -109,8 +109,16 @@ object Pain {
 
     fun kindLabel(id: String) = KINDS.firstOrNull { it.first == id }?.second ?: id
     fun impactLabel(id: String) = IMPACTS.firstOrNull { it.first == id }?.second ?: id
-    fun zoneOf(id: String): PainZone? = PainZone.entries.firstOrNull { it.id == id }
+    fun zoneOf(id: String): PainPlace? = PainPlaces.byId(id)
     fun zoneLabels(ids: List<String>): String = ids.mapNotNull(::zoneOf).joinToString(", ") { it.label }
+
+    /** How much [id] hurt in [e]: its own level, or the note's when they all hurt the same. */
+    fun level(e: PainEntry, id: String): Int = e.levels[id] ?: e.intensity
+
+    /** « Cervicales, nuque (6/10), Bas du dos (lombaires) (8/10) » when the places hurt differently; the plain places otherwise. */
+    fun placesWithLevels(e: PainEntry): String =
+        if (e.levels.isEmpty() || e.zones.map { level(e, it) }.distinct().size <= 1) zoneLabels(e.zones)
+        else e.zones.mapNotNull { id -> zoneOf(id)?.let { "${it.label} (${level(e, id)}/10)" } }.joinToString(", ")
 
     /** « légère », « modérée »… for a note out of 10. */
     fun word(intensity: Int): String = when {
@@ -121,13 +129,16 @@ object Pain {
         else -> "très forte"
     }
 
-    fun clean(e: PainEntry): PainEntry = e.copy(
-        intensity = e.intensity.coerceIn(0, MAX_INTENSITY),
-        zones = e.zones.filter { zoneOf(it) != null }.distinct(),
+    fun clean(e: PainEntry): PainEntry {
+        val zones = e.zones.filter { zoneOf(it) != null }.distinct()
+        val levels = e.levels.filterKeys { it in zones }.mapValues { it.value.coerceIn(0, MAX_INTENSITY) }
+        // The note is worth its strongest place.
+        val peak = (if (levels.isEmpty()) e.intensity else zones.maxOf { levels[it] ?: e.intensity }).coerceIn(0, MAX_INTENSITY)
+        return e.copy(intensity = peak, zones = zones, levels = levels,
         kinds = e.kinds.filter { id -> KINDS.any { it.first == id } }.distinct(),
         impacts = e.impacts.filter { id -> IMPACTS.any { it.first == id } }.distinct(),
-        note = e.note.trim().take(300),
-    )
+        note = e.note.trim().take(300))
+    }
 
     /** Adds or replaces a note; a note without a place is not kept. The diary keeps what the person noted for the last three years. */
     fun save(state: AppState, entry: PainEntry): AppState {
@@ -151,7 +162,8 @@ object Pain {
 
     fun summary(state: AppState, today: LocalDate, days: Int): PainSummary {
         val list = between(state, today.minusDays(days - 1L), today)
-        val zones = list.flatMap { e -> e.zones.mapNotNull(::zoneOf).map { it to e.intensity } }.groupBy({ it.first }, { it.second })
+        // Each place counts with its own level in each note.
+        val zones = list.flatMap { e -> e.zones.mapNotNull { id -> zoneOf(id)?.let { it to level(e, id) } } }.groupBy({ it.first }, { it.second })
             .map { (z, v) -> PainZoneStat(z, v.size, v.average(), v.max()) }.sortedWith(compareByDescending<PainZoneStat> { it.count }.thenByDescending { it.average })
         return PainSummary(
             days = days,

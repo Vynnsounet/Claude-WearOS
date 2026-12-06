@@ -30,7 +30,7 @@ class V48Test {
     private val today = LocalDate.of(2027, 7, 20)
     private fun at(back: Int, h: Int, m: Int = 0): LocalDateTime = today.minusDays(back.toLong()).atTime(h, m)
     private fun e(id: String, at: LocalDateTime, zones: List<String>, n: Int, kinds: List<String> = emptyList(), impacts: List<String> = emptyList(), note: String = "") =
-        PainEntry(id, at, zones, n, kinds, impacts, note)
+        PainEntry(id, at, zones, n, emptyMap(), kinds, impacts, note)
 
     @Test
     fun theBodyIsFineEnoughForTheBackTheArmsAndTheLegs() {
@@ -109,7 +109,7 @@ class V48Test {
         assertEquals(7.0, sum.average!!, 1e-9)
         assertEquals(8, sum.max)
         assertEquals(2, sum.strong)
-        assertEquals(PainZone.CERVICAL, sum.zones.first().zone)
+        assertEquals(PainZone.CERVICAL.id, sum.zones.first().zone.id)
         assertEquals(2, sum.zones.first().count)
         assertEquals(7.0, sum.zones.first().average, 1e-9)
         assertEquals(PainMoment.AFTERNOON, PainMoment.of(at(0, 14)))
