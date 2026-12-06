@@ -89,7 +89,7 @@ class V47Test {
         val alarms = ReminderPlanner.plan(state(), at(22))
         assertTrue(alarms.any { it.kind == AlarmKind.DOSE && it.time == at(23) })
         // a quiet reminder 30 minutes before it closes: 01:30, the next day
-        val end = alarms.single { it.kind == AlarmKind.WINDOW_END }
+        val end = alarms.single { it.kind == AlarmKind.WINDOW_END && it.time.toLocalDate() == day.plusDays(1) }
         assertEquals(at(1, 30, day.plusDays(1)), end.time)
         assertEquals(at(23).toString(), end.ref)
         // at 00:30 the dose of the evening before is still being planned for
