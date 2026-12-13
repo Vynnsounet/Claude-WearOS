@@ -128,11 +128,21 @@ object HealthConnectImport {
             if (added > 0) "$added mesure${if (added > 1) "s" else ""}" else null,
             if (nights > 0) "$nights nuit${if (nights > 1) "s" else ""} de sommeil" else null,
         )
-        return when {
+        val main = when {
             parts.isNotEmpty() -> parts.joinToString(" et ") + " importée${if (added + nights > 1) "s" else ""} depuis Health Connect."
             readings.isEmpty() && sessions.isEmpty() -> "Rien de nouveau dans Health Connect. Vérifie que l'appli de ta montre y partage ses mesures."
             else -> "Tout était déjà importé."
         }
+        // Say why the sleep is missing, rather than staying silent.
+        val sleepNote = when {
+            SleepSessionRecord::class !in allowed ->
+                " Le sommeil n'est pas autorisé : dans Health Connect › Autorisations des applis › MédiPote, active « Sommeil »."
+            nights > 0 -> ""
+            sessions.isEmpty() -> " Aucune nuit de sommeil trouvée dans Health Connect sur les 7 derniers jours."
+            else -> " ${sessions.size} session${if (sessions.size > 1) "s" else ""} de sommeil trouvée${if (sessions.size > 1) "s" else ""}, " +
+                "mais déjà notée${if (sessions.size > 1) "s" else ""} dans MédiPote ou trop courte${if (sessions.size > 1) "s" else ""} (moins de 3 h)."
+        }
+        return main + sleepNote
     }
 
     private suspend fun readSleep(client: HealthConnectClient, since: Instant, until: Instant): List<HcSleep> {

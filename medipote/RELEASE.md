@@ -66,6 +66,11 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.56.1 — Health Connect : dire pourquoi le sommeil manque
+
+- le message sous « Importer depuis Health Connect » précise maintenant pour le sommeil : autorisation manquante, aucune nuit trouvée sur 7 jours,
+  ou sessions trouvées mais déjà notées / trop courtes (moins de 3 h). Aucun changement de règles d'import.
+
 ### 1.56.0 — Health Connect : lecture automatique et sommeil
 
 - le sommeil de la montre (couchers, réveils, réveils de la nuit) devient des nuits dans « Sommeil » : une nuit déjà saisie à la main n'est **jamais** écrasée, les siestes (moins de 3 h) sont ignorées, aucun point pour une nuit importée ;
