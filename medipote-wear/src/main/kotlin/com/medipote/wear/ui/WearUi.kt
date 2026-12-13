@@ -83,6 +83,10 @@ data class WearActions(
     /** A symptom's strength for today (0 removes it). */
     val onSymptom: (String, Int) -> Unit = { _, _ -> },
     val onMission: (String) -> Unit = {},
+    /** One more (or one fewer, negative) of a followed consumption: the kind and how many. */
+    val onConsumption: (String, Int) -> Unit = { _, _ -> },
+    /** A pain: the place and how much out of 10. */
+    val onPain: (String, Int) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -117,6 +121,8 @@ fun MediPoteWearApp() {
         onNapCancel = { send(WatchAction.NAP_CANCEL) },
         onSymptom = { id, level -> send(WatchAction.SYMPTOM, treatmentId = id, value = level.toDouble()) },
         onMission = { id -> send(WatchAction.MISSION, treatmentId = id) },
+        onConsumption = { kind, n -> send(WatchAction.CONSUMPTION, treatmentId = kind, value = n.toDouble()) },
+        onPain = { place, level -> send(WatchAction.PAIN, treatmentId = place, value = level.toDouble()) },
         onRetry = { WearLink.hello(context) },
     )
     MediPoteWearTheme {
@@ -131,6 +137,21 @@ fun MediPoteWearApp() {
                         onOpenCalm = { nav.navigate("calm") },
                         onOpenSymptoms = { nav.navigate("symptoms") },
                         onOpenMissions = { nav.navigate("missions") },
+                        onOpenConsumptions = { nav.navigate("consumptions") },
+                        onOpenPain = { nav.navigate("pain") },
+                    )
+                }
+                composable("consumptions") {
+                    ConsumptionsScreen(state.snapshot, now, actions)
+                }
+                composable("pain") {
+                    PainPlacesScreen(state.snapshot, now, onPick = { nav.navigate("pain/${android.net.Uri.encode(it)}") })
+                }
+                composable("pain/{id}") { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    PainScreen(
+                        state.snapshot?.painPlaces?.firstOrNull { it.id == id },
+                        onSave = { level -> actions.onPain(id, level); nav.popBackStack("home", false) },
                     )
                 }
                 composable("symptoms") {
@@ -182,6 +203,8 @@ fun HomeScreen(
     onOpenCalm: () -> Unit = {},
     onOpenSymptoms: () -> Unit = {},
     onOpenMissions: () -> Unit = {},
+    onOpenConsumptions: () -> Unit = {},
+    onOpenPain: () -> Unit = {},
 ) {
     val snapshot = state.snapshot
     val listState = rememberTransformingLazyColumnState()
@@ -299,6 +322,31 @@ fun HomeScreen(
                         label = { Text("💛 Journée douce") },
                         secondaryLabel = {
                             Text(if (snapshot.winsToday > 0) "${snapshot.winsToday} petite${if (snapshot.winsToday > 1) "s" else ""} victoire${if (snapshot.winsToday > 1) "s" else ""}" else "De toutes petites missions")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            item {
+                val worst = WatchPlanner.painOn(snapshot, now.toLocalDate())
+                FilledTonalButton(
+                    onClick = onOpenPain,
+                    label = { Text("🩹 Douleur") },
+                    secondaryLabel = { Text(if (worst != null) "Aujourd'hui : jusqu'à $worst/10" else "Noter où, et combien") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (snapshot.consumptions.isNotEmpty()) {
+                item {
+                    FilledTonalButton(
+                        onClick = onOpenConsumptions,
+                        label = { Text("🍃 Consommations") },
+                        secondaryLabel = {
+                            Text(
+                                snapshot.consumptions.joinToString(" · ") { "${it.emoji} ${WatchPlanner.consumedToday(snapshot, it, now.toLocalDate())}" },
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -661,6 +709,83 @@ fun SymptomScreen(symptom: com.medipote.sync.WatchSymptom?, onSave: (Int) -> Uni
                 }
             }
             item { Button(onClick = { onSave(level) }, label = { Text("Enregistrer") }, secondaryLabel = { Text("Envoyé au téléphone") }, modifier = Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+/** What the person follows: one tap notes one (ten puffs for the vape), « − » takes it back. Only numbers, no verdict. */
+@Composable
+fun ConsumptionsScreen(snapshot: WatchSnapshot?, now: LocalDateTime, actions: WearActions) {
+    val listState = rememberTransformingLazyColumnState()
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item { ListHeader { Text("🍃 Consommations") } }
+            val list = snapshot?.consumptions.orEmpty()
+            if (list.isEmpty()) item { Info("Choisis ce que tu suis dans l'appli, sur le téléphone.") }
+            list.forEach { c ->
+                item {
+                    Text(
+                        "${c.emoji} ${c.label} · ${WatchPlanner.consumedToday(snapshot!!, c, now.toLocalDate())} aujourd'hui",
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        OutlinedButton(onClick = { actions.onConsumption(c.kind, -c.step) }, label = { Text("−${c.step}", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                        FilledTonalButton(onClick = { actions.onConsumption(c.kind, c.step) }, label = { Text("+${c.step}", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            item { Info("Pour noter autre chose, ou voir les chiffres de la semaine : l'appli, sur le téléphone.") }
+        }
+    }
+}
+
+/** The places to pick for a pain: the ones used lately first; more of them (and several at once) on the phone. */
+@Composable
+fun PainPlacesScreen(snapshot: WatchSnapshot?, now: LocalDateTime, onPick: (String) -> Unit) {
+    val listState = rememberTransformingLazyColumnState()
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item { ListHeader { Text("🩹 Où ça fait mal ?") } }
+            snapshot?.painPlaces.orEmpty().forEach { place ->
+                item {
+                    FilledTonalButton(
+                        onClick = { onPick(place.id) },
+                        label = { Text(place.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            item { Info("Un autre endroit, ou plusieurs à la fois : dans l'appli, sur le téléphone.") }
+        }
+    }
+}
+
+/** How much it hurts, out of 10, for one place; sent to the pain diary of the phone. */
+@Composable
+fun PainScreen(place: com.medipote.sync.WatchPainPlace?, onSave: (Int) -> Unit) {
+    var level by remember { mutableStateOf(5) }
+    val listState = rememberTransformingLazyColumnState()
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item { ListHeader { Text(place?.label.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis) } }
+            item { Big("$level", "sur 10") }
+            item {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    FilledTonalButton(onClick = { level = (level - 1).coerceAtLeast(0) }, label = { Text("−", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                    FilledTonalButton(onClick = { level = (level + 1).coerceAtMost(10) }, label = { Text("+", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                }
+            }
+            item { Button(onClick = { onSave(level) }, label = { Text("Enregistrer") }, secondaryLabel = { Text("Dans mon journal de douleur") }, modifier = Modifier.fillMaxWidth()) }
         }
     }
 }

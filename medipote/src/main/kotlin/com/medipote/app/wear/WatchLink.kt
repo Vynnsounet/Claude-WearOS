@@ -36,6 +36,7 @@ object WatchLink {
     private const val PREFS = "watch"
     private const val KEY_HELLO = "hello"
     private const val KEY_HANDLES = "handles_reminders"
+    private const val KEY_EXTRA = "rings_extra"
     private const val KEY_SEEN = "seen_actions"
     private const val HELLO_VALID_MS = 3 * 24 * 3600_000L
     private const val PET_PX = 240
@@ -57,8 +58,12 @@ object WatchLink {
         return p.getBoolean(KEY_HANDLES, false) && nowMs - p.getLong(KEY_HELLO, 0L) < HELLO_VALID_MS
     }
 
-    fun onHello(context: Context, handlesReminders: Boolean, nowMs: Long = System.currentTimeMillis()) {
-        prefs(context).edit { putLong(KEY_HELLO, nowMs).putBoolean(KEY_HANDLES, handlesReminders) }
+    /** True when the watch also rings the pill's time limit, the end-of-day note and the MDPH tasks (watch 1.18 and later). */
+    fun watchRingsExtras(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean =
+        watchHandlesReminders(context, nowMs) && prefs(context).getBoolean(KEY_EXTRA, false)
+
+    fun onHello(context: Context, handlesReminders: Boolean, ringsExtras: Boolean = false, nowMs: Long = System.currentTimeMillis()) {
+        prefs(context).edit { putLong(KEY_HELLO, nowMs).putBoolean(KEY_HANDLES, handlesReminders).putBoolean(KEY_EXTRA, handlesReminders && ringsExtras) }
     }
 
     fun forget(context: Context) {
@@ -160,7 +165,12 @@ class WatchListenerService : WearableListenerService() {
 
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WatchSync.PATH_HELLO) return
-        WatchLink.onHello(applicationContext, handlesReminders = event.data.firstOrNull() == '1'.code.toByte())
+        val hello = event.data.firstOrNull()?.toInt()?.toChar()
+        WatchLink.onHello(
+            applicationContext,
+            handlesReminders = hello == WatchSync.HELLO_REMINDERS || hello == WatchSync.HELLO_REMINDERS_EXTRA,
+            ringsExtras = hello == WatchSync.HELLO_REMINDERS_EXTRA,
+        )
         // The watch just opened or restarted: give it a fresh state.
         WatchLink.publish(applicationContext, force = true)
     }

@@ -48,6 +48,14 @@ data class WatchReminder(
         const val WINDOW_END = "WINDOW_END"
         const val WATER = "WATER"
         const val PRODUCT = "PRODUCT"
+
+        /** Rings with the title and text the phone gives (like [PRODUCT]): the pill's time limit, the end-of-day note, a task of the MDPH file. */
+        const val PILL_LIMIT = "PILL_LIMIT"
+        const val DAY_END = "DAY_END"
+        const val MDPH = "MDPH"
+
+        /** The kinds that carry their own words, and ring only on a watch that says it knows them (hello « 2 »). */
+        val WORDED = setOf(PRODUCT, PILL_LIMIT, DAY_END, MDPH)
     }
 }
 
@@ -66,6 +74,14 @@ data class WatchSymptom(val id: String, val emoji: String, val name: String, val
 /** A small mission for a hard day, to tick on the watch. */
 @Serializable
 data class WatchMission(val id: String, val emoji: String, val text: String)
+
+/** A thing the person follows and may note from the wrist (cigarettes, vape, alcohol…), with today's count and the step of one tap. */
+@Serializable
+data class WatchConsumption(val kind: String, val emoji: String, val label: String, val today: Int = 0, val step: Int = 1, val unit: String = "")
+
+/** A place of the body that can be picked on the watch to note a pain: the ones used lately first. */
+@Serializable
+data class WatchPainPlace(val id: String, val label: String)
 
 /** Everything the watch needs, sent by the phone each time something changes. */
 @Serializable
@@ -105,6 +121,14 @@ data class WatchSnapshot(
     val missions: List<WatchMission> = emptyList(),
     /** Small victories noted today. */
     val winsToday: Int = 0,
+    /** The day [consumptions] and [painToday] are about: they start again at midnight. */
+    val countsDate: String = "",
+    /** What the person follows (empty until they turn it on in the app). */
+    val consumptions: List<WatchConsumption> = emptyList(),
+    /** Places to pick for a pain note, the most used lately first. */
+    val painPlaces: List<WatchPainPlace> = emptyList(),
+    /** The strongest pain noted today out of 10 (null = none noted). */
+    val painToday: Int? = null,
 ) {
     val generated: LocalDateTime get() = LocalDateTime.parse(generatedAt)
 }
@@ -143,6 +167,12 @@ data class WatchAction(
 
         /** A mission done: [treatmentId] is the mission. */
         const val MISSION = "MISSION"
+
+        /** A consumption noted: [treatmentId] is the kind, [value] how many more (or fewer, if negative). */
+        const val CONSUMPTION = "CONSUMPTION"
+
+        /** A pain noted now: [treatmentId] is the place, [value] 0 to 10. */
+        const val PAIN = "PAIN"
     }
 }
 
@@ -158,6 +188,10 @@ object WatchSync {
     const val PATH_HELLO = "/medipote/hello"
     const val KEY_JSON = "json"
     const val KEY_PET = "pet"
+
+    /** Hello payload of a watch that rings its reminders itself (« 1 »), and also the pill's limit, the end of the day and the MDPH tasks (« 2 »). */
+    const val HELLO_REMINDERS = '1'
+    const val HELLO_REMINDERS_EXTRA = '2'
 
     /** Declared by the watch app (res/values/wear.xml), looked up by the phone. */
     const val CAPABILITY_WATCH = "medipote_watch"
@@ -219,6 +253,8 @@ object WatchPlanner {
         WatchReminder.DOSE, WatchReminder.FOLLOW_UP, WatchReminder.WINDOW_END -> dosesOf(snapshot, reminder).isNotEmpty()
         WatchReminder.WATER -> snapshot.waterEnabled && !waterDone(snapshot, now.toLocalDate())
         WatchReminder.PRODUCT -> snapshot.product != null
+        // The phone only plans these while they still have something to say, and sends a new list at each change.
+        WatchReminder.PILL_LIMIT, WatchReminder.DAY_END, WatchReminder.MDPH -> true
         else -> false
     }
 
@@ -244,6 +280,20 @@ object WatchPlanner {
         else -> reminder.title to reminder.text
     }
 
+    /** What was noted of [c] today: nothing once the day has changed. */
+    fun consumedToday(snapshot: WatchSnapshot, c: WatchConsumption, date: LocalDate): Int = if (snapshot.countsDate == date.toString()) c.today else 0
+
+    /** The strongest pain noted today, if any. */
+    fun painOn(snapshot: WatchSnapshot, date: LocalDate): Int? = if (snapshot.countsDate == date.toString()) snapshot.painToday else null
+
+    /** « 3 cigarettes aujourd'hui »-like short text, plain and without any judgement. */
+    fun consumptionText(snapshot: WatchSnapshot, c: WatchConsumption, date: LocalDate): String = "${consumedToday(snapshot, c, date)} aujourd'hui"
+
+    /** The snapshot as it is on [date]: the day's counts start again at zero when the day has changed. */
+    private fun rolled(snapshot: WatchSnapshot, date: LocalDate): WatchSnapshot =
+        if (snapshot.countsDate == date.toString()) snapshot
+        else snapshot.copy(countsDate = date.toString(), consumptions = snapshot.consumptions.map { it.copy(today = 0) }, painToday = null)
+
     /** Shows an action's effect on the watch right away, before the phone answers. */
     fun apply(snapshot: WatchSnapshot, action: WatchAction): WatchSnapshot = when (action.type) {
         WatchAction.TAKE -> snapshot.copy(doses = snapshot.doses.map { if (it.key in action.doseKeys) it.copy(taken = true) else it })
@@ -268,6 +318,14 @@ object WatchPlanner {
             snapshot.copy(napSince = null, napMinutesToday = snapshot.napMinutesToday + if (minutes in 1..240) minutes else 0)
         }
         WatchAction.PRODUCT_CHANGED -> snapshot.copy(reminders = snapshot.reminders.filterNot { it.kind == WatchReminder.PRODUCT })
+        WatchAction.CONSUMPTION -> {
+            val day = rolled(snapshot, action.time.toLocalDate())
+            day.copy(consumptions = day.consumptions.map { if (it.kind == action.treatmentId) it.copy(today = (it.today + action.value.toInt()).coerceAtLeast(0)) else it })
+        }
+        WatchAction.PAIN -> {
+            val day = rolled(snapshot, action.time.toLocalDate())
+            day.copy(painToday = maxOf(day.painToday ?: 0, action.value.toInt().coerceIn(0, 10)))
+        }
         else -> snapshot
     }
 

@@ -357,10 +357,12 @@ object Notifications {
         route: String? = null,
         actions: List<NotificationCompat.Action> = emptyList(),
         onWatchToo: Boolean = false,
+        /** A reminder only watches from 1.18 ring themselves (pill limit, end of day, MDPH): an older watch keeps getting the phone's copy. */
+        extra: Boolean = false,
     ) {
         if (!canPost(context)) return
         // The watch app rings these reminders itself: keep the phone's copy off the watch.
-        val phoneOnly = onWatchToo && com.medipote.app.wear.WatchLink.watchHandlesReminders(context)
+        val phoneOnly = onWatchToo && (if (extra) com.medipote.app.wear.WatchLink.watchRingsExtras(context) else com.medipote.app.wear.WatchLink.watchHandlesReminders(context))
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (route != null) intent.putExtra(EXTRA_ROUTE, route)
         val open = PendingIntent.getActivity(
@@ -570,35 +572,41 @@ object Notifications {
         )
     }
 
-    /** The pill's own reminders: « still time » before the limit, « the time has passed: here is what to do » after it. Only while the pill is not taken. */
-    fun showPillLimit(context: Context, state: AppState, ref: String) {
+    /** Title, text and route of the pill's own reminders, or null when the pill is not waiting any more. [ref] is « soon|… » or « late|… » plus the planned time. */
+    fun pillLimitMessage(state: AppState, ref: String): Triple<String, String, String>? {
         val (which, at) = ref.split('|', limit = 2).let { it.firstOrNull().orEmpty() to it.getOrNull(1).orEmpty() }
-        val scheduled = runCatching { LocalDateTime.parse(at) }.getOrNull() ?: return
+        val scheduled = runCatching { LocalDateTime.parse(at) }.getOrNull() ?: return null
         val taken = state.doseLogs.mapTo(HashSet()) { it.key }
         val occ = Schedule.occurrencesOn(state.treatments, scheduled.toLocalDate())
-            .firstOrNull { it.treatment.pill != null && it.scheduled == scheduled && it.key !in taken } ?: return
+            .firstOrNull { it.treatment.pill != null && it.scheduled == scheduled && it.key !in taken } ?: return null
         val type = com.medipote.app.domain.PillMissed.typeOf(occ.treatment)
         val limit = com.medipote.app.domain.PillMissed.deadline(scheduled, type)
-        if (which == "soon") {
-            post(
-                context, CHANNEL_DOSES, PILL_LIMIT_ID, "Ta pilule : il reste un peu de temps ⏳",
+        return if (which == "soon") {
+            Triple(
+                "Ta pilule : il reste un peu de temps ⏳",
                 "Prends-la avant ${limit.format(hourMinute)} pour que ta protection reste intacte.",
-                route = "treatments?card=soins:pill",
+                "treatments?card=soins:pill",
             )
         } else {
-            post(
-                context, CHANNEL_DOSES, PILL_LIMIT_ID, "Pilule oubliée ? Voici quoi faire 💊",
+            Triple(
+                "Pilule oubliée ? Voici quoi faire 💊",
                 "Le délai est dépassé : prends-la maintenant, puis lis les bons réflexes (préservatif, et une solution si besoin).",
-                route = "pill_missed",
+                "pill_missed",
             )
         }
+    }
+
+    /** The pill's own reminders: « still time » before the limit, « the time has passed: here is what to do » after it. Only while the pill is not taken. */
+    fun showPillLimit(context: Context, state: AppState, ref: String) {
+        val (title, text, route) = pillLimitMessage(state, ref) ?: return
+        post(context, CHANNEL_DOSES, PILL_LIMIT_ID, title, text, route = route, onWatchToo = true, extra = true)
     }
 
     fun showMdph(context: Context, state: AppState, taskId: String) {
         val task = state.mdph?.tasks?.firstOrNull { it.id == taskId && !it.done } ?: return
         post(
             context, CHANNEL_APPOINTMENTS, "mdph:$taskId".hashCode(), "Dossier MDPH 🧾", task.text,
-            route = "treatments?card=soins:mdph&section=mdph:tasks",
+            route = "treatments?card=soins:mdph&section=mdph:tasks", onWatchToo = true, extra = true,
         )
     }
 
@@ -607,7 +615,7 @@ object Notifications {
         post(
             context, CHANNEL_RITUALS, DAY_END_ID, "Ta journée 🌆",
             com.medipote.app.domain.DayEnd.reminderText(state, now.toLocalDate()),
-            route = "note_day",
+            route = "note_day", onWatchToo = true, extra = true,
         )
     }
 

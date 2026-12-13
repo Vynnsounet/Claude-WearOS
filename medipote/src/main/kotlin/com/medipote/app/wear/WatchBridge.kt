@@ -1,7 +1,16 @@
 package com.medipote.app.wear
 
 import com.medipote.app.data.AppState
+import com.medipote.app.data.ConsumptionKind
 import com.medipote.app.data.MeasureType
+import com.medipote.app.data.PainEntry
+import com.medipote.app.domain.Consumptions
+import com.medipote.app.domain.Pain
+import com.medipote.app.domain.PainPlaces
+import com.medipote.app.domain.PainZone
+import com.medipote.app.notifications.Notifications
+import com.medipote.sync.WatchConsumption
+import com.medipote.sync.WatchPainPlace
 import com.medipote.app.data.Measurement
 import com.medipote.app.data.PrnIntake
 import com.medipote.app.domain.DoseState
@@ -31,6 +40,8 @@ object WatchBridge {
     const val FROM_WATCH = "Depuis la montre"
     private const val MAX_SYMPTOMS = 6
     private const val MAX_MISSIONS = 3
+    private const val MAX_PLACES = 8
+    const val VAPE_STEP = 10
 
     /** Everything the watch needs for today and tomorrow. */
     fun snapshot(state: AppState, now: LocalDateTime): WatchSnapshot {
@@ -67,6 +78,16 @@ object WatchBridge {
                         title = if (max) "⚠️ Plus de ${p.maxMinutes / 60} h" else "${p.emoji} Pense à changer",
                         text = if (max) "Change ${p.yours} maintenant." else "C'est le moment de changer ${p.yours}.",
                     )
+                }
+                AlarmKind.PILL_LIMIT -> Notifications.pillLimitMessage(state, spec.ref)?.let { (title, text, _) ->
+                    WatchReminder(WatchReminder.PILL_LIMIT, spec.time.toString(), spec.ref, title, text)
+                }
+                AlarmKind.DAY_END -> WatchReminder(
+                    WatchReminder.DAY_END, spec.time.toString(), "", "Ta journée 🌆",
+                    com.medipote.app.domain.DayEnd.reminderText(state, spec.time.toLocalDate()),
+                )
+                AlarmKind.MDPH -> state.mdph?.tasks?.firstOrNull { it.id == spec.ref && !it.done }?.let { task ->
+                    WatchReminder(WatchReminder.MDPH, spec.time.toString(), spec.ref, "Dossier MDPH 🧾", task.text)
                 }
                 else -> null
             }
@@ -112,7 +133,25 @@ object WatchBridge {
                     .map { WatchMission(it.id, it.emoji, it.text) }
             },
             winsToday = if (Wellbeing.enabled(state)) Wellbeing.winsOn(state, today).size else 0,
+            countsDate = today.toString(),
+            consumptions = consumptions(state, today),
+            painPlaces = painPlaces(state, now),
+            painToday = Pain.on(state, today).maxOfOrNull { it.intensity },
         )
+    }
+
+    /** What can be noted from the wrist: the kinds the person follows (one tap = one, or ten puffs for the vape). « Autre » stays on the phone, it needs a name. */
+    fun consumptions(state: AppState, today: java.time.LocalDate): List<WatchConsumption> =
+        Consumptions.kinds(state).filter { it != ConsumptionKind.OTHER }.map { k ->
+            val vape = k == ConsumptionKind.VAPE
+            WatchConsumption(k.name, k.emoji, k.label, Consumptions.totalOn(state, today, k), if (vape) VAPE_STEP else 1, if (vape) "bouffées" else k.unit)
+        }
+
+    /** Places to pick for a pain: the last ones used first, then a few usual ones. */
+    fun painPlaces(state: AppState, now: LocalDateTime): List<WatchPainPlace> {
+        val recent = state.painLog.sortedByDescending { it.at }.flatMap { it.zones }.filter { PainPlaces.byId(it) != null }.distinct()
+        val usual = listOf(PainZone.HEAD, PainZone.CERVICAL, PainZone.LUMBAR, PainZone.UPPER_BACK, PainZone.LOWER_ABDOMEN, PainZone.WHOLE).map { it.id }
+        return (recent + usual).distinct().take(MAX_PLACES).mapNotNull { id -> PainPlaces.byId(id)?.let { WatchPainPlace(it.id, it.label) } }
     }
 
     /**
@@ -182,6 +221,20 @@ object WatchBridge {
                 if (!Wellbeing.enabled(state)) return state
                 val mission = WellbeingLibrary.mission(action.treatmentId) ?: Wellbeing.custom(state).firstOrNull { it.id == action.treatmentId } ?: return state
                 Wellbeing.missionWin(state, mission, at).state
+            }
+            // A consumption noted on the wrist: only a kind the person follows, and a small step (a mistake is taken back with « − »).
+            WatchAction.CONSUMPTION -> {
+                val kind = ConsumptionKind.entries.firstOrNull { it.name == action.treatmentId } ?: return state
+                if (kind == ConsumptionKind.OTHER || kind !in Consumptions.kinds(state)) return state
+                val delta = action.value.toInt().coerceIn(-VAPE_STEP, VAPE_STEP)
+                if (delta == 0) return state
+                Consumptions.add(state, at.toLocalDate(), kind, "", delta)
+            }
+            // A pain noted on the wrist: one place, how much out of 10, at the time of the gesture.
+            WatchAction.PAIN -> {
+                val place = PainPlaces.byId(action.treatmentId) ?: return state
+                val level = action.value.toInt().coerceIn(0, 10)
+                Pain.save(state, PainEntry(id = "watch-${action.id}", at = at, zones = listOf(place.id), intensity = level, note = FROM_WATCH))
             }
             else -> state
         }

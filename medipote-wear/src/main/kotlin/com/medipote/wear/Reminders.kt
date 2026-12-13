@@ -37,6 +37,8 @@ object Reminders {
     const val ACTION_PRODUCT = "com.medipote.wear.PRODUCT"
     const val WATER_ID = 2001
     const val PRODUCT_ID = 2010
+    const val DAY_END_ID = 2013
+    const val PILL_LIMIT_ID = 2014
     const val SNOOZE_MINUTES = 10L
     private const val MAX_ALARMS = 60
     private const val FALLBACK_WINDOW_MS = 5 * 60_000L
@@ -63,6 +65,8 @@ object Reminders {
     fun notificationId(reminder: WatchReminder): Int = when (reminder.kind) {
         WatchReminder.WATER -> WATER_ID
         WatchReminder.PRODUCT -> PRODUCT_ID
+        WatchReminder.DAY_END -> DAY_END_ID
+        WatchReminder.PILL_LIMIT -> PILL_LIMIT_ID
         // A dose reminder and its follow-up share an id: the second replaces the first.
         else -> reminder.ref.hashCode()
     }
