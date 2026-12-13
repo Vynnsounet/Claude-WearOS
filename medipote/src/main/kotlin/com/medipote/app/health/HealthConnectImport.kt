@@ -11,7 +11,6 @@ import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.feature.ExperimentalFeatureAvailability
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -64,7 +63,6 @@ object HealthConnectImport {
 
     fun requestContract() = PermissionController.createRequestPermissionResultContract()
 
-    @OptIn(ExperimentalFeatureAvailability::class)
     suspend fun backgroundAvailable(context: Context): Boolean = runCatching {
         HealthConnectClient.getOrCreate(context).features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND) ==
             HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
