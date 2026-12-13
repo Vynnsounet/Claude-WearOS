@@ -215,4 +215,39 @@ class WatchSyncTest {
         val action = WatchAction("p", WatchAction.PAIN, at(9).toString(), treatmentId = "p_lumbar", value = 7.0)
         assertEquals(action, WatchSync.decodeAction(WatchSync.encode(action)))
     }
+
+    @Test
+    fun respirationAndPressureTypedOnTheWatchAreVisibleAtOnce() {
+        val r = WatchPlanner.apply(snapshot, WatchAction("r", WatchAction.RESPIRATION, at(9).toString(), value = 18.0))
+        assertEquals(18, r.lastRespiration)
+        assertEquals(at(9).toString(), r.lastRespirationAt)
+        val bp = WatchPlanner.apply(snapshot, WatchAction("p", WatchAction.BLOOD_PRESSURE, at(9, 5).toString(), value = 128.0, value2 = 82.0))
+        assertEquals(128, bp.lastSystolic)
+        assertEquals(82, bp.lastDiastolic)
+        // The second number survives the trip.
+        val action = WatchAction("p", WatchAction.BLOOD_PRESSURE, at(9, 5).toString(), value = 128.0, value2 = 82.0)
+        assertEquals(action, WatchSync.decodeAction(WatchSync.encode(action)))
+        // An action from an older watch has no second number.
+        assertEquals(0.0, WatchSync.decodeAction("{\"id\":\"x\",\"type\":\"WATER\",\"at\":\"${at(9)}\"}")!!.value2, 0.0)
+    }
+
+    @Test
+    fun respirationIsCountedOverThirtySecondsThenDoubled() {
+        assertEquals(16, Respiration.rate(8))
+        assertEquals(Respiration.MIN, Respiration.rate(0))
+        assertEquals(Respiration.MAX, Respiration.rate(500))
+        assertEquals(null, Respiration.advice(16))
+        assertTrue(Respiration.advice(26)!!.startsWith("Rapide"))
+        assertTrue(Respiration.advice(9)!!.startsWith("Lente"))
+    }
+
+    @Test
+    fun bloodPressureNeedsTheBigNumberFirst() {
+        assertTrue(BloodPressure.valid(120, 80))
+        assertFalse(BloodPressure.valid(80, 80))
+        assertEquals(null, BloodPressure.advice(120, 78))
+        assertTrue(BloodPressure.advice(142, 90)!!.contains("135/85"))
+        assertTrue(BloodPressure.advice(85, 55)!!.startsWith("Basse"))
+        assertEquals(BloodPressure.SYS_MAX, BloodPressure.clampSystolic(999))
+    }
 }

@@ -6,6 +6,9 @@ import com.medipote.app.data.Measurement
 import com.medipote.app.domain.Level
 import com.medipote.app.domain.Measures
 import com.medipote.app.domain.Understand
+import com.medipote.app.wear.WatchBridge
+import com.medipote.sync.WatchAction
+import org.junit.Assert.assertFalse
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -51,5 +54,38 @@ class V52Test {
         assertTrue(calm.none { it.key == "breath" })
         val fast = Understand.scan(AppState(measurements = listOf(breath(32.0))), day)
         assertNotNull(fast.firstOrNull { it.key == "breath" })
+    }
+
+    private fun at(h: Int, m: Int = 0) = day.atTime(h, m)
+
+    @Test
+    fun theWatchNotesRespirationAndPressure_andTurnsThemOnInTheApp() {
+        var s = AppState(onboarded = true)
+        assertFalse(MeasureType.RESPIRATION in s.settings.measures)
+        s = WatchBridge.apply(s, WatchAction("1", WatchAction.RESPIRATION, at(9).toString(), value = 17.0), at(9, 5))
+        val r = s.measurements.single { it.type == MeasureType.RESPIRATION }
+        assertEquals(17.0, r.value, 0.0)
+        assertEquals(WatchBridge.FROM_WATCH, r.notes)
+        assertTrue(MeasureType.RESPIRATION in s.settings.measures)
+
+        s = WatchBridge.apply(s, WatchAction("2", WatchAction.BLOOD_PRESSURE, at(9, 10).toString(), value = 128.0, value2 = 82.0), at(9, 15))
+        val bp = s.measurements.single { it.type == MeasureType.BLOOD_PRESSURE }
+        assertEquals(128.0, bp.value, 0.0)
+        assertEquals(82.0, bp.value2!!, 0.0)
+        assertTrue(MeasureType.BLOOD_PRESSURE in s.settings.measures)
+
+        val snapshot = WatchBridge.snapshot(s, at(9, 20))
+        assertEquals(17, snapshot.lastRespiration)
+        assertEquals(128, snapshot.lastSystolic)
+        assertEquals(82, snapshot.lastDiastolic)
+    }
+
+    @Test
+    fun nonsenseFromTheWatchIsIgnored() {
+        val s = AppState(onboarded = true)
+        assertEquals(s, WatchBridge.apply(s, WatchAction("1", WatchAction.RESPIRATION, at(9).toString(), value = 500.0), at(9, 5)))
+        // The small number must be smaller than the big one.
+        assertEquals(s, WatchBridge.apply(s, WatchAction("2", WatchAction.BLOOD_PRESSURE, at(9).toString(), value = 80.0, value2 = 120.0), at(9, 5)))
+        assertEquals(s, WatchBridge.apply(s, WatchAction("3", WatchAction.BLOOD_PRESSURE, at(9).toString(), value = 120.0), at(9, 5)))
     }
 }

@@ -98,6 +98,8 @@ object WatchBridge {
             .map { t -> WatchPrn(t.id, t.displayName, t.unit.format(t.prnQuantity), Prn.last(state, t.id, now)?.takenAt?.toString()) }
         val pulse = Measures.latest(state, MeasureType.HEART_RATE)
         val oxygen = Measures.latest(state, MeasureType.OXYGEN)
+        val respiration = Measures.latest(state, MeasureType.RESPIRATION)
+        val pressure = Measures.latest(state, MeasureType.BLOOD_PRESSURE)
         return WatchSnapshot(
             generatedAt = now.withNano(0).toString(),
             petName = state.game.petName,
@@ -122,6 +124,11 @@ object WatchBridge {
             lastHeartRateAt = pulse?.at?.toString(),
             lastOxygen = oxygen?.value?.toInt(),
             lastOxygenAt = oxygen?.at?.toString(),
+            lastRespiration = respiration?.value?.toInt(),
+            lastRespirationAt = respiration?.at?.toString(),
+            lastSystolic = pressure?.value?.toInt(),
+            lastDiastolic = pressure?.value2?.toInt(),
+            lastPressureAt = pressure?.at?.toString(),
             napSince = Naps.running(state, now)?.toString(),
             napMinutesToday = Naps.minutesOn(state, today),
             symptoms = if (!Wellbeing.enabled(state)) emptyList() else Wellbeing.tracked(state).take(MAX_SYMPTOMS).map { id ->
@@ -196,6 +203,26 @@ object WatchBridge {
                     Measurement(id = "watch-${action.id}", type = MeasureType.OXYGEN, at = at, value = Math.round(percent).toDouble(), notes = FROM_WATCH),
                 )
                 saved.copy(settings = saved.settings.copy(measures = saved.settings.measures + MeasureType.OXYGEN))
+            }
+            WatchAction.RESPIRATION -> {
+                val rate = action.value
+                if (rate < MeasureType.RESPIRATION.min || rate > MeasureType.RESPIRATION.max) return state
+                val saved = Measures.save(
+                    state,
+                    Measurement(id = "watch-${action.id}", type = MeasureType.RESPIRATION, at = at, value = Math.round(rate).toDouble(), notes = FROM_WATCH),
+                )
+                saved.copy(settings = saved.settings.copy(measures = saved.settings.measures + MeasureType.RESPIRATION))
+            }
+            WatchAction.BLOOD_PRESSURE -> {
+                val sys = Math.round(action.value).toDouble()
+                val dia = Math.round(action.value2).toDouble()
+                val type = MeasureType.BLOOD_PRESSURE
+                if (sys < type.min || sys > type.max || dia < type.min || dia > type.max || dia >= sys) return state
+                val saved = Measures.save(
+                    state,
+                    Measurement(id = "watch-${action.id}", type = type, at = at, value = sys, value2 = dia, notes = FROM_WATCH),
+                )
+                saved.copy(settings = saved.settings.copy(measures = saved.settings.measures + type))
             }
             // Naps: the watch says when they ended or when the timer started and stopped.
             WatchAction.NAP -> {

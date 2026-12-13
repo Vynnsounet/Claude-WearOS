@@ -50,7 +50,9 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.medipote.sync.Calm
 import com.medipote.sync.HeartRate
 import com.medipote.sync.NapTimer
+import com.medipote.sync.BloodPressure
 import com.medipote.sync.Oxygen
+import com.medipote.sync.Respiration
 import com.medipote.sync.WatchAction
 import com.medipote.sync.WatchDose
 import com.medipote.sync.WatchDoseState
@@ -77,6 +79,8 @@ data class WearActions(
     val onProductChanged: () -> Unit = {},
     val onHeartRate: (Int) -> Unit = {},
     val onOxygen: (Int) -> Unit = {},
+    val onRespiration: (Int) -> Unit = {},
+    val onBloodPressure: (Int, Int) -> Unit = { _, _ -> },
     val onNap: (Int) -> Unit = {},
     val onNapStart: () -> Unit = {},
     val onNapStop: () -> Unit = {},
@@ -106,8 +110,8 @@ fun MediPoteWearApp() {
     }
     val pet = remember(state.petVersion) { store.pet() }
     val nav = rememberSwipeDismissableNavController()
-    fun send(type: String, keys: List<String> = emptyList(), treatmentId: String = "", value: Double = 0.0) {
-        WearLink.send(context, WearLink.action(type, LocalDateTime.now(), keys, treatmentId, value))
+    fun send(type: String, keys: List<String> = emptyList(), treatmentId: String = "", value: Double = 0.0, value2: Double = 0.0) {
+        WearLink.send(context, WearLink.action(type, LocalDateTime.now(), keys, treatmentId, value, value2))
         Reminders.tick(context)
     }
     val actions = WearActions(
@@ -117,6 +121,8 @@ fun MediPoteWearApp() {
         onProductChanged = { send(WatchAction.PRODUCT_CHANGED) },
         onHeartRate = { bpm -> send(WatchAction.HEART_RATE, value = bpm.toDouble()) },
         onOxygen = { percent -> send(WatchAction.OXYGEN, value = percent.toDouble()) },
+        onRespiration = { rate -> send(WatchAction.RESPIRATION, value = rate.toDouble()) },
+        onBloodPressure = { sys, dia -> send(WatchAction.BLOOD_PRESSURE, value = sys.toDouble(), value2 = dia.toDouble()) },
         onNap = { minutes -> send(WatchAction.NAP, value = minutes.toDouble()) },
         onNapStart = { send(WatchAction.NAP_START) },
         onNapStop = { send(WatchAction.NAP_STOP) },
@@ -136,6 +142,8 @@ fun MediPoteWearApp() {
                         state, now, pet, actions,
                         onOpenHeartRate = { nav.navigate("pulse") },
                         onOpenOxygen = { nav.navigate("oxygen") },
+                        onOpenRespiration = { nav.navigate("respiration") },
+                        onOpenPressure = { nav.navigate("pressure") },
                         onOpenNap = { nav.navigate("nap") },
                         onOpenCalm = { nav.navigate("calm") },
                         onOpenSymptoms = { nav.navigate("symptoms") },
@@ -177,6 +185,15 @@ fun MediPoteWearApp() {
                 composable("nap") {
                     NapScreen(state.snapshot, now, actions, onDone = { nav.popBackStack() })
                 }
+                composable("respiration") {
+                    RespirationScreen(initial = state.snapshot?.lastRespiration, onSave = { rate -> actions.onRespiration(rate); nav.popBackStack() })
+                }
+                composable("pressure") {
+                    BloodPressureScreen(
+                        initialSystolic = state.snapshot?.lastSystolic, initialDiastolic = state.snapshot?.lastDiastolic,
+                        onSave = { sys, dia -> actions.onBloodPressure(sys, dia); nav.popBackStack() },
+                    )
+                }
                 composable("oxygen") {
                     OxygenScreen(initial = state.snapshot?.lastOxygen, onSave = { percent -> actions.onOxygen(percent); nav.popBackStack() })
                 }
@@ -203,6 +220,8 @@ fun HomeScreen(
     actions: WearActions,
     onOpenHeartRate: () -> Unit,
     onOpenOxygen: () -> Unit = {},
+    onOpenRespiration: () -> Unit = {},
+    onOpenPressure: () -> Unit = {},
     onOpenNap: () -> Unit = {},
     onOpenCalm: () -> Unit = {},
     onOpenSymptoms: () -> Unit = {},
@@ -420,6 +439,33 @@ fun HomeScreen(
                         val last = snapshot.lastOxygen
                         val at = snapshot.lastOxygenAt
                         Text(if (last != null && at != null) "$last % · ${WatchPlanner.ago(LocalDateTime.parse(at), now)}" else "Envoyée au téléphone")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onOpenRespiration,
+                    label = { Text("🫁 Compter ma respiration") },
+                    secondaryLabel = {
+                        val last = snapshot.lastRespiration
+                        val at = snapshot.lastRespirationAt
+                        Text(if (last != null && at != null) "$last brpm · ${WatchPlanner.ago(LocalDateTime.parse(at), now)}" else "Envoyée au téléphone")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onOpenPressure,
+                    label = { Text("🩺 Noter ma pression") },
+                    secondaryLabel = {
+                        val sys = snapshot.lastSystolic
+                        val dia = snapshot.lastDiastolic
+                        val at = snapshot.lastPressureAt
+                        Text(if (sys != null && dia != null && at != null) "$sys/$dia · ${WatchPlanner.ago(LocalDateTime.parse(at), now)}" else "Envoyée au téléphone")
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -679,6 +725,110 @@ fun OxygenScreen(initial: Int?, onSave: (Int) -> Unit) {
             Oxygen.advice(value)?.let { advice -> item { Info(advice) } }
             item { Button(onClick = { onSave(value) }, label = { Text("Enregistrer") }, secondaryLabel = { Text("Envoyée au téléphone") }, modifier = Modifier.fillMaxWidth()) }
             item { Info("Lis la valeur sur ton oxymètre ou dans l'appli santé de ta montre.") }
+        }
+    }
+}
+
+/** Breaths per minute: tap at each breath for 30 seconds (the rate is doubled), or set the number by hand. */
+@Composable
+fun RespirationScreen(initial: Int?, onSave: (Int) -> Unit) {
+    var value by remember { mutableStateOf(Respiration.clamp(initial ?: Respiration.DEFAULT)) }
+    var counting by remember { mutableStateOf(false) }
+    var counted by remember { mutableStateOf(0) }
+    var left by remember { mutableStateOf(Respiration.SECONDS) }
+    LaunchedEffect(counting) {
+        if (!counting) return@LaunchedEffect
+        left = Respiration.SECONDS
+        while (left > 0) {
+            delay(1000)
+            left -= 1
+        }
+        value = Respiration.rate(counted)
+        counting = false
+    }
+    val listState = rememberTransformingLazyColumnState()
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item { ListHeader { Text("🫁 Respiration") } }
+            if (counting) {
+                item { Big("$counted", "respirations · $left s") }
+                item {
+                    Button(
+                        onClick = { counted += 1 },
+                        label = { Text("Une respiration", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                        modifier = Modifier.fillMaxWidth().height(72.dp),
+                    )
+                }
+                item { Info("Touche à chaque fois que ta poitrine monte, sans forcer ta respiration.") }
+                item { FilledTonalButton(onClick = { counting = false }, label = { Text("Annuler") }, modifier = Modifier.fillMaxWidth()) }
+                return@TransformingLazyColumn
+            }
+            item { Big("$value", "brpm") }
+            item {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    FilledTonalButton(onClick = { value = Respiration.clamp(value - 1) }, label = { Text("−", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                    FilledTonalButton(onClick = { value = Respiration.clamp(value + 1) }, label = { Text("+", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }, modifier = Modifier.weight(1f))
+                }
+            }
+            Respiration.advice(value)?.let { advice -> item { Info(advice) } }
+            item {
+                FilledTonalButton(
+                    onClick = { counted = 0; counting = true },
+                    label = { Text("Compter ${Respiration.SECONDS} s") },
+                    secondaryLabel = { Text("Je touche à chaque respiration") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item { Button(onClick = { onSave(value) }, label = { Text("Enregistrer") }, secondaryLabel = { Text("Envoyée au téléphone") }, modifier = Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+/** Blood pressure from an arm monitor: the two numbers, set with − and + (by 1 or by 5). */
+@Composable
+fun BloodPressureScreen(initialSystolic: Int?, initialDiastolic: Int?, onSave: (Int, Int) -> Unit) {
+    var systolic by remember { mutableStateOf(BloodPressure.clampSystolic(initialSystolic ?: BloodPressure.SYS_DEFAULT)) }
+    var diastolic by remember { mutableStateOf(BloodPressure.clampDiastolic(initialDiastolic ?: BloodPressure.DIA_DEFAULT)) }
+    val listState = rememberTransformingLazyColumnState()
+    val ok = BloodPressure.valid(systolic, diastolic)
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item { ListHeader { Text("🩺 Pression") } }
+            item { Big("$systolic / $diastolic", "mmHg") }
+            item { Info("Le grand chiffre") }
+            item { Stepper({ systolic = BloodPressure.clampSystolic(systolic + it) }) }
+            item { Info("Le petit chiffre") }
+            item { Stepper({ diastolic = BloodPressure.clampDiastolic(diastolic + it) }) }
+            if (!ok) item { Info("Le petit chiffre doit être plus petit que le grand.") }
+            else BloodPressure.advice(systolic, diastolic)?.let { advice -> item { Info(advice) } }
+            item {
+                Button(
+                    onClick = { onSave(systolic, diastolic) }, enabled = ok,
+                    label = { Text("Enregistrer") }, secondaryLabel = { Text("Envoyée au téléphone") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item { Info("Lis les deux chiffres sur ton tensiomètre, au repos.") }
+        }
+    }
+}
+
+/** − and + buttons, by 1 and by 5. */
+@Composable
+private fun Stepper(change: (Int) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+    ) {
+        listOf(-5 to "−5", -1 to "−", 1 to "+", 5 to "+5").forEach { (delta, text) ->
+            FilledTonalButton(
+                onClick = { change(delta) },
+                label = { Text(text, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

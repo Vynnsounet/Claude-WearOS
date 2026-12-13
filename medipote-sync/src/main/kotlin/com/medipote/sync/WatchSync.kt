@@ -111,6 +111,11 @@ data class WatchSnapshot(
     val lastHeartRateAt: String? = null,
     val lastOxygen: Int? = null,
     val lastOxygenAt: String? = null,
+    val lastRespiration: Int? = null,
+    val lastRespirationAt: String? = null,
+    val lastSystolic: Int? = null,
+    val lastDiastolic: Int? = null,
+    val lastPressureAt: String? = null,
     /** A nap being timed: when "I'm falling asleep" was pressed (phone or watch). */
     val napSince: String? = null,
     /** Minutes of nap noted today, to show at a glance. */
@@ -143,6 +148,8 @@ data class WatchAction(
     val doseKeys: List<String> = emptyList(),
     val treatmentId: String = "",
     val value: Double = 0.0,
+    /** A second number when one is not enough: the diastolic pressure of a [BLOOD_PRESSURE]. */
+    val value2: Double = 0.0,
 ) {
     val time: LocalDateTime get() = LocalDateTime.parse(at)
 
@@ -151,6 +158,12 @@ data class WatchAction(
         const val WATER = "WATER"
         const val PRN = "PRN"
         const val HEART_RATE = "HEART_RATE"
+
+        /** Breaths per minute, counted on the watch. */
+        const val RESPIRATION = "RESPIRATION"
+
+        /** Blood pressure typed on the watch: [value] systolic, [value2] diastolic (mmHg). */
+        const val BLOOD_PRESSURE = "BLOOD_PRESSURE"
 
         /** Oxygen saturation (%) typed on the watch: no public API gives apps the watch's own sensor. */
         const val OXYGEN = "OXYGEN"
@@ -308,6 +321,8 @@ object WatchPlanner {
         WatchAction.PRN -> snapshot.copy(prn = snapshot.prn.map { if (it.id == action.treatmentId) it.copy(lastTakenAt = action.at) else it })
         WatchAction.HEART_RATE -> snapshot.copy(lastHeartRate = action.value.toInt(), lastHeartRateAt = action.at)
         WatchAction.OXYGEN -> snapshot.copy(lastOxygen = action.value.toInt(), lastOxygenAt = action.at)
+        WatchAction.RESPIRATION -> snapshot.copy(lastRespiration = action.value.toInt(), lastRespirationAt = action.at)
+        WatchAction.BLOOD_PRESSURE -> snapshot.copy(lastSystolic = action.value.toInt(), lastDiastolic = action.value2.toInt(), lastPressureAt = action.at)
         WatchAction.NAP -> snapshot.copy(napMinutesToday = snapshot.napMinutesToday + action.value.toInt())
         WatchAction.NAP_START -> if (snapshot.napSince == null) snapshot.copy(napSince = action.at) else snapshot
         WatchAction.NAP_CANCEL -> snapshot.copy(napSince = null)
@@ -371,6 +386,49 @@ object Oxygen {
     fun advice(value: Int): String? = when {
         value < 92 -> "Basse (sous 92 %) : refais la mesure et contacte un médecin si elle reste basse."
         value < 95 -> "Un peu basse (sous 95 %)."
+        else -> null
+    }
+}
+
+/** Breaths per minute: counted for [SECONDS] seconds on the watch, then doubled. */
+object Respiration {
+    const val MIN = 4
+    const val MAX = 60
+    const val DEFAULT = 16
+    const val SECONDS = 30
+
+    fun clamp(value: Int): Int = value.coerceIn(MIN, MAX)
+
+    /** Breaths counted during [SECONDS] seconds, as a rate per minute. */
+    fun rate(counted: Int): Int = clamp(counted * (60 / SECONDS))
+
+    /** Adult reference at rest (12 to 20), the same as on the phone; null when there is nothing to say. */
+    fun advice(value: Int): String? = when {
+        value > 20 -> "Rapide pour une respiration au repos (plus de 20, repères d'adulte)."
+        value < 12 -> "Lente pour une respiration au repos (moins de 12, repères d'adulte)."
+        else -> null
+    }
+}
+
+/** Blood pressure typed on the watch, from an arm monitor. */
+object BloodPressure {
+    const val SYS_MIN = 60
+    const val SYS_MAX = 260
+    const val SYS_DEFAULT = 120
+    const val DIA_MIN = 30
+    const val DIA_MAX = 160
+    const val DIA_DEFAULT = 80
+
+    fun clampSystolic(value: Int): Int = value.coerceIn(SYS_MIN, SYS_MAX)
+    fun clampDiastolic(value: Int): Int = value.coerceIn(DIA_MIN, DIA_MAX)
+
+    /** True when the two numbers can be a pressure (the first one is the bigger). */
+    fun valid(systolic: Int, diastolic: Int): Boolean = diastolic < systolic
+
+    fun advice(systolic: Int, diastolic: Int): String? = when {
+        systolic >= 180 || diastolic >= 110 -> "Très élevée : refais une mesure au calme et appelle ton médecin si elle reste à ce niveau."
+        systolic >= 135 || diastolic >= 85 -> "Au-dessus des repères pour une mesure à domicile (135/85)."
+        systolic < 90 || diastolic < 60 -> "Basse (sous 90/60)."
         else -> null
     }
 }

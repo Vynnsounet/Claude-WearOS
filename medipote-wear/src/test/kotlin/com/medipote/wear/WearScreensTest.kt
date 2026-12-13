@@ -104,6 +104,28 @@ class WearScreensTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w225dp-h900dp-round-watch-xhdpi-keyshidden-nonav")
+    fun respirationIsSetByHandAndSent() {
+        var saved: Int? = null
+        render("wear_respiration") { com.medipote.wear.ui.RespirationScreen(initial = 22, onSave = { saved = it }) }
+        compose.onNodeWithText("22").assertExists()
+        compose.onNodeWithText("Rapide pour une respiration au repos (plus de 20, repères d'adulte).").assertExists()
+        compose.onNodeWithText("Compter 30 s").assertExists()
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals(22, saved)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w225dp-h900dp-round-watch-xhdpi-keyshidden-nonav")
+    fun pressureIsTypedInAndSent() {
+        var saved: Pair<Int, Int>? = null
+        render("wear_pressure") { com.medipote.wear.ui.BloodPressureScreen(initialSystolic = 128, initialDiastolic = 82, onSave = { s, d -> saved = s to d }) }
+        compose.onNodeWithText("128 / 82").assertExists()
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals(128 to 82, saved)
+    }
+
+    @Test
     fun oxygenIsTypedInAndSent() {
         var saved: Int? = null
         render("wear_oxygen") { com.medipote.wear.ui.OxygenScreen(initial = 94, onSave = { saved = it }) }

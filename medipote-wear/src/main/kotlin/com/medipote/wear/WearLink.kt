@@ -23,8 +23,8 @@ object WearLink {
     private const val HELLO_EVERY_MS = 6 * 3600_000L
     private val io = Executors.newSingleThreadExecutor()
 
-    fun action(type: String, now: LocalDateTime, doseKeys: List<String> = emptyList(), treatmentId: String = "", value: Double = 0.0) =
-        WatchAction(UUID.randomUUID().toString(), type, now.withNano(0).toString(), doseKeys, treatmentId, value)
+    fun action(type: String, now: LocalDateTime, doseKeys: List<String> = emptyList(), treatmentId: String = "", value: Double = 0.0, value2: Double = 0.0) =
+        WatchAction(UUID.randomUUID().toString(), type, now.withNano(0).toString(), doseKeys, treatmentId, value, value2)
 
     /** Shows the action on the watch at once and hands it to the data layer for the phone. */
     fun send(context: Context, action: WatchAction) {
