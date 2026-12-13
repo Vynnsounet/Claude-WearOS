@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Lecture automatique et sommeil (1.56)
+
+Après un premier import, MédiPote relit Health Connect **environ toutes les 30 minutes**, si Android autorise la lecture en arrière-plan (sinon, à chaque ouverture). Il reprend aussi le **sommeil** de ta montre
+dans « Sommeil » : une nuit que tu as saisie toi-même n'est jamais remplacée. L'intervalle est approximatif : Android peut le décaler quand le téléphone est en veille profonde.
+
 ## Les mesures de la montre, depuis Health Connect (1.55)
 
 **Paramètres › Mesures de santé › Depuis la montre** : si l'appli de ta montre (Mobvoi Health, par exemple) partage ses mesures avec **Health Connect**, MédiPote reprend fréquence cardiaque, oxygène, respiration et tension,

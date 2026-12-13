@@ -10,6 +10,16 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.feature.ExperimentalFeatureAvailability
+import androidx.health.connect.client.HealthConnectFeatures
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+import com.medipote.app.domain.HcSleep
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.medipote.app.data.MeasureType
@@ -34,8 +44,14 @@ object HealthConnectImport {
 
     private val KINDS: List<KClass<out Record>> = listOf(
         HeartRateRecord::class, OxygenSaturationRecord::class, RespiratoryRateRecord::class, BloodPressureRecord::class,
+        SleepSessionRecord::class,
     )
     val PERMISSIONS: Set<String> = KINDS.map { HealthPermission.getReadPermission(it) }.toSet()
+
+    /** Lets the app read in the background (a few times an hour), when this phone's Health Connect offers it. */
+    const val BACKGROUND_PERMISSION = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+    private const val WORK = "health_connect_sync"
+    private const val EVERY_MINUTES = 30L
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -47,6 +63,30 @@ object HealthConnectImport {
     fun available(context: Context): Boolean = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
 
     fun requestContract() = PermissionController.createRequestPermissionResultContract()
+
+    @OptIn(ExperimentalFeatureAvailability::class)
+    suspend fun backgroundAvailable(context: Context): Boolean = runCatching {
+        HealthConnectClient.getOrCreate(context).features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND) ==
+            HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+    }.getOrDefault(false)
+
+    /** What is asked: the reads, and the background read when it exists on this phone. */
+    suspend fun wanted(context: Context): Set<String> = if (backgroundAvailable(context)) PERMISSIONS + BACKGROUND_PERMISSION else PERMISSIONS
+
+    /**
+     * Plans (or cancels) the automatic reading, about every half hour. It needs the person to have imported once,
+     * and the background permission; without it, the import still happens at each opening of the app.
+     */
+    suspend fun schedule(context: Context) {
+        val app = context.applicationContext
+        val work = WorkManager.getInstance(app)
+        val on = lastImport(app) > 0L && available(app) && BACKGROUND_PERMISSION in granted(app)
+        if (on) {
+            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<HealthSyncWorker>(EVERY_MINUTES, TimeUnit.MINUTES).build())
+        } else {
+            work.cancelUniqueWork(WORK)
+        }
+    }
 
     suspend fun granted(context: Context): Set<String> =
         runCatching { HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
@@ -70,16 +110,50 @@ object HealthConnectImport {
         val since = maxOf(now.minus(Duration.ofDays(MAX_DAYS)), if (last > 0) Instant.ofEpochMilli(last).minus(Duration.ofHours(6)) else Instant.EPOCH)
         val zone = ZoneId.systemDefault()
         val readings = ArrayList<HcReading>()
-        for (kind in allowed) readings += read(client, kind, since, now, zone)
+        val sessions = ArrayList<HcSleep>()
+        for (kind in allowed) {
+            if (kind == SleepSessionRecord::class) sessions += readSleep(client, since, now) else readings += read(client, kind, since, now, zone)
+        }
         val repo = app.repository
         var added = 0
-        repo.update { state -> HealthImport.merge(state, readings, zone).also { added = it.second }.first }
+        var nights = 0
+        repo.update { state ->
+            val (withMeasures, n) = HealthImport.merge(state, readings, zone)
+            val (withNights, k) = HealthImport.mergeSleep(withMeasures, sessions, zone)
+            added = n
+            nights = k
+            withNights
+        }
         repo.flush()
         prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()) }
+        val parts = listOfNotNull(
+            if (added > 0) "$added mesure${if (added > 1) "s" else ""}" else null,
+            if (nights > 0) "$nights nuit${if (nights > 1) "s" else ""} de sommeil" else null,
+        )
         return when {
-            added > 0 -> "$added mesure${if (added > 1) "s" else ""} importée${if (added > 1) "s" else ""} depuis Health Connect."
-            readings.isEmpty() -> "Rien de nouveau dans Health Connect. Vérifie que l'appli de ta montre y partage ses mesures."
+            parts.isNotEmpty() -> parts.joinToString(" et ") + " importée${if (added + nights > 1) "s" else ""} depuis Health Connect."
+            readings.isEmpty() && sessions.isEmpty() -> "Rien de nouveau dans Health Connect. Vérifie que l'appli de ta montre y partage ses mesures."
             else -> "Tout était déjà importé."
+        }
+    }
+
+    private suspend fun readSleep(client: HealthConnectClient, since: Instant, until: Instant): List<HcSleep> {
+        val sessions = ArrayList<SleepSessionRecord>()
+        var token: String? = null
+        do {
+            val response = client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(since, until), pageSize = 200, pageToken = token))
+            sessions += response.records
+            token = response.pageToken
+        } while (token != null && sessions.size < 200)
+        return sessions.map { r ->
+            val asleep = setOf(
+                SleepSessionRecord.STAGE_TYPE_SLEEPING, SleepSessionRecord.STAGE_TYPE_LIGHT, SleepSessionRecord.STAGE_TYPE_DEEP, SleepSessionRecord.STAGE_TYPE_REM,
+            )
+            HcSleep(
+                id = "hc-sleep-${r.metadata.id}", start = r.startTime, end = r.endTime,
+                firstAsleep = r.stages.filter { it.stage in asleep }.minOfOrNull { it.startTime },
+                awake = r.stages.filter { it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE || it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED }.map { it.startTime to it.endTime },
+            )
         }
     }
 
@@ -107,5 +181,16 @@ object HealthConnectImport {
                 HcReading(MeasureType.BLOOD_PRESSURE, "hc-bp-${it.metadata.id}", it.time, it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury)
             }
         }
+    }
+}
+
+/** The automatic reading of Health Connect, about every half hour: only when the background permission is there. */
+class HealthSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext
+        // Without the background permission, a read would only fail: leave the last message as it was.
+        if (HealthConnectImport.BACKGROUND_PERMISSION !in HealthConnectImport.granted(app)) return Result.success()
+        HealthConnectImport.import(app)
+        return Result.success()
     }
 }

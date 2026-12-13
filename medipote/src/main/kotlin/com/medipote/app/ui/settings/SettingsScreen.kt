@@ -427,7 +427,8 @@ fun SettingsScreen(
             SettingsCard {
                 Text(
                     "Si l'appli de ta montre (Mobvoi Health, par exemple) partage ses mesures avec Health Connect, MédiPote peut reprendre " +
-                        "la fréquence cardiaque, l'oxygène, la respiration et la tension, en lecture seule. Rien ne sort du téléphone. " +
+                        "la fréquence cardiaque, l'oxygène, la respiration, la tension et le sommeil, en lecture seule. Rien ne sort du téléphone. " +
+                        "Après le premier import, MédiPote relit environ toutes les 30 minutes si Android autorise la lecture en arrière-plan, et à chaque ouverture sinon. " +
                         "Il faut d'abord activer ce partage dans l'appli de la montre.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -66,6 +66,13 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.56.0 — Health Connect : lecture automatique et sommeil
+
+- le sommeil de la montre (couchers, réveils, réveils de la nuit) devient des nuits dans « Sommeil » : une nuit déjà saisie à la main n'est **jamais** écrasée, les siestes (moins de 3 h) sont ignorées, aucun point pour une nuit importée ;
+- relecture **automatique environ toutes les 30 min** (WorkManager) si Android propose la lecture en arrière-plan (`READ_HEALTH_DATA_IN_BACKGROUND`) ; sinon, import à chaque ouverture comme avant ;
+- nouvelles permissions : `READ_SLEEP`, `READ_HEALTH_DATA_IN_BACKGROUND` (demandées à l'import) ; toujours aucune permission Internet ;
+- l'intervalle est approximatif (Android décale en veille profonde ou économie d'énergie) ; lecture non testée sur appareil.
+
 ### 1.55.0 — reprendre les mesures de la montre depuis Health Connect
 
 - Paramètres › Mesures de santé › **Depuis la montre** : bouton « Importer depuis Health Connect » (fréquence cardiaque, oxygène, respiration, tension), lecture seule ;

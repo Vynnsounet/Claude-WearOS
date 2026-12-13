@@ -17,6 +17,17 @@ data class HcReading(
     val value2: Double? = null,
 )
 
+/** One night's sleep session as Health Connect gives it, reduced to what MédiPote keeps. */
+data class HcSleep(
+    val id: String,
+    val start: Instant,
+    val end: Instant,
+    /** The moment the first "asleep" stage begins, when the watch gives stages. */
+    val firstAsleep: Instant? = null,
+    /** Awake periods (start, end) inside the session, when the watch gives stages. */
+    val awake: List<Pair<Instant, Instant>> = emptyList(),
+)
+
 /** Turns what the watch's health app shared with Health Connect into measurements. Pure: no Android here. */
 object HealthImport {
     const val NOTE = "Health Connect"
@@ -57,6 +68,38 @@ object HealthImport {
         }
         val types = fresh.map { it.type }.toSet()
         return result.copy(settings = result.settings.copy(measures = result.settings.measures + types)) to fresh.size
+    }
+
+    /** A session shorter than this is a nap, not a night: it is left out. */
+    const val MIN_NIGHT_MINUTES = 3 * 60
+    private const val MAX_AWAKENINGS = 10
+    private const val MIN_AWAKENING_MINUTES = 3
+
+    /**
+     * Adds the nights that are new. A night already there (typed by hand, or imported before) is never touched:
+     * one night per morning, the longest session of that morning. Imported nights earn no points.
+     */
+    fun mergeSleep(state: AppState, sessions: List<HcSleep>, zone: ZoneId): Pair<AppState, Int> {
+        val known = state.sleep.map { it.date }.toHashSet()
+        val nights = sessions
+            .filter { java.time.Duration.between(it.start, it.end).toMinutes() >= MIN_NIGHT_MINUTES }
+            .groupBy { LocalDateTime.ofInstant(it.end, zone).toLocalDate() }
+            .filterKeys { it !in known }
+            .map { (date, group) -> night(date, group.maxBy { java.time.Duration.between(it.start, it.end) }, zone) }
+        if (nights.isEmpty()) return state to 0
+        return state.copy(sleep = (state.sleep + nights).sortedByDescending { it.date }) to nights.size
+    }
+
+    private fun night(date: java.time.LocalDate, s: HcSleep, zone: ZoneId): com.medipote.app.data.SleepNight {
+        val bedtime = LocalDateTime.ofInstant(s.start, zone)
+        val wake = LocalDateTime.ofInstant(s.end, zone)
+        val latency = s.firstAsleep?.let { java.time.Duration.between(s.start, it).toMinutes().toInt().coerceIn(0, 120) } ?: 15
+        val awakenings = s.awake
+            .filter { (from, to) -> from.isAfter(s.start.plusSeconds(latency * 60L)) && to.isBefore(s.end) }
+            .map { (from, to) -> com.medipote.app.data.Awakening(LocalDateTime.ofInstant(from, zone), java.time.Duration.between(from, to).toMinutes().toInt()) }
+            .filter { it.minutes >= MIN_AWAKENING_MINUTES }
+            .take(MAX_AWAKENINGS)
+        return com.medipote.app.data.SleepNight(date = date, bedtime = bedtime, latencyMinutes = latency, wakeTime = wake, awakenings = awakenings, notes = NOTE)
     }
 
     private fun valid(r: HcReading): Boolean {

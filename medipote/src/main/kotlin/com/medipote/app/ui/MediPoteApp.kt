@@ -189,6 +189,7 @@ fun MediPoteApp(vm: AppViewModel) {
                 val message = com.medipote.app.health.HealthConnectImport.import(context)
                 hcStatus = message
                 vm.message(message)
+                com.medipote.app.health.HealthConnectImport.schedule(context)
             }
         }
         val healthPermission = rememberLauncherForActivityResult(com.medipote.app.health.HealthConnectImport.requestContract()) { granted ->
@@ -218,7 +219,10 @@ fun MediPoteApp(vm: AppViewModel) {
             com.medipote.app.wear.BtLink.start(context)
             // Once the person has asked for it, what is new in Health Connect comes in at each opening.
             if (com.medipote.app.health.HealthConnectImport.lastImport(context) > 0L && com.medipote.app.health.HealthConnectImport.available(context)) {
-                hcScope.launch { hcStatus = com.medipote.app.health.HealthConnectImport.import(context) }
+                hcScope.launch {
+                    hcStatus = com.medipote.app.health.HealthConnectImport.import(context)
+                    com.medipote.app.health.HealthConnectImport.schedule(context)
+                }
             }
             watchBtStatus = com.medipote.app.wear.BtLink.status(context)
             batteryRestricted = isBatteryRestricted(context)
@@ -1595,8 +1599,8 @@ fun MediPoteApp(vm: AppViewModel) {
                         onImportHealthConnect = {
                             hcScope.launch {
                                 val granted = com.medipote.app.health.HealthConnectImport.granted(context)
-                                if (granted.containsAll(com.medipote.app.health.HealthConnectImport.PERMISSIONS)) importHealthConnect()
-                                else healthPermission.launch(com.medipote.app.health.HealthConnectImport.PERMISSIONS)
+                                val wanted = com.medipote.app.health.HealthConnectImport.wanted(context)
+                                if (granted.containsAll(wanted)) importHealthConnect() else healthPermission.launch(wanted)
                             }
                         },
                         onSyncWatch = {

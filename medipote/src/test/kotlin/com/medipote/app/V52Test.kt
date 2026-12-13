@@ -4,6 +4,8 @@ import com.medipote.app.data.AppState
 import com.medipote.app.data.MeasureType
 import com.medipote.app.data.Measurement
 import com.medipote.app.domain.HcReading
+import com.medipote.app.domain.HcSleep
+import com.medipote.app.data.SleepNight
 import com.medipote.app.domain.HealthImport
 import com.medipote.app.domain.Level
 import com.medipote.app.domain.Measures
@@ -138,5 +140,48 @@ class V52Test {
         val paris = java.time.ZoneId.of("Europe/Paris")
         val (s, _) = HealthImport.merge(AppState(), listOf(HcReading(MeasureType.OXYGEN, "o", Instant.parse("2027-09-14T06:00:00Z"), 96.0)), paris)
         assertEquals(day.atTime(8, 0), s.measurements.single().at)
+    }
+
+    @Test
+    fun aNightFromTheWatchBecomesANightWithItsAwakenings() {
+        // 23:00 to 7:00 the next morning, asleep at 23:20, awake 3:00 to 3:20 and 5:10 to 5:12 (too short to count).
+        val start = day.minusDays(1).atTime(23, 0).toInstant(utc)
+        val session = HcSleep(
+            "hc-sleep-1", start, day.atTime(7, 0).toInstant(utc),
+            firstAsleep = day.minusDays(1).atTime(23, 20).toInstant(utc),
+            awake = listOf(day.atTime(3, 0).toInstant(utc) to day.atTime(3, 20).toInstant(utc), day.atTime(5, 10).toInstant(utc) to day.atTime(5, 12).toInstant(utc)),
+        )
+        val (s, n) = HealthImport.mergeSleep(AppState(), listOf(session), utc)
+        assertEquals(1, n)
+        val night = s.sleep.single()
+        assertEquals(day, night.date)
+        assertEquals(day.minusDays(1).atTime(23, 0), night.bedtime)
+        assertEquals(day.atTime(7, 0), night.wakeTime)
+        assertEquals(20, night.latencyMinutes)
+        assertEquals(listOf(20), night.awakenings.map { it.minutes })
+        assertEquals(HealthImport.NOTE, night.notes)
+        // Imported again: nothing changes.
+        assertEquals(0, HealthImport.mergeSleep(s, listOf(session), utc).second)
+        // No points for an imported night.
+        assertEquals(AppState().game, s.game)
+    }
+
+    @Test
+    fun aNightTypedByHandIsNeverOverwritten_andANapIsNotANight() {
+        val mine = SleepNight(date = day, bedtime = day.minusDays(1).atTime(22, 30), wakeTime = day.atTime(6, 30), quality = 4, notes = "bien dormi")
+        val state = AppState(sleep = listOf(mine))
+        val night = HcSleep("a", day.minusDays(1).atTime(23, 0).toInstant(utc), day.atTime(7, 0).toInstant(utc))
+        assertEquals(state to 0, HealthImport.mergeSleep(state, listOf(night), utc))
+        val nap = HcSleep("b", day.plusDays(1).atTime(14, 0).toInstant(utc), day.plusDays(1).atTime(15, 0).toInstant(utc))
+        assertEquals(0, HealthImport.mergeSleep(AppState(), listOf(nap), utc).second)
+    }
+
+    @Test
+    fun theLongestSessionOfAMorningIsTheNight() {
+        val short = HcSleep("short", day.atTime(1, 0).toInstant(utc), day.atTime(4, 30).toInstant(utc))
+        val long = HcSleep("long", day.minusDays(1).atTime(23, 0).toInstant(utc), day.atTime(5, 0).toInstant(utc).plusSeconds(3600 * 2))
+        val (s, n) = HealthImport.mergeSleep(AppState(), listOf(short, long), utc)
+        assertEquals(1, n)
+        assertEquals(day.minusDays(1).atTime(23, 0), s.sleep.single().bedtime)
     }
 }
