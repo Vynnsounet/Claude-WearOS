@@ -214,6 +214,7 @@ class WearScreensTest {
     )
 
     @Test
+    @Config(sdk = [35], qualifiers = "w225dp-h900dp-round-watch-xhdpi-keyshidden-nonav")
     fun painAndConsumptionsAppearOnlyWhenThereIsSomethingToNote() {
         render("wear_home_followed") { HomeScreen(WearState(followed), at(10), null, WearActions(), onOpenHeartRate = {}) }
         compose.onNodeWithText("🩹 Douleur").performScrollTo().assertExists()
@@ -223,6 +224,7 @@ class WearScreensTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w225dp-h900dp-round-watch-xhdpi-keyshidden-nonav")
     fun consumptionsAreNotedByOneOrTenPuffs_andTakenBack() {
         val noted = mutableListOf<Pair<String, Int>>()
         render("wear_consumptions") { com.medipote.wear.ui.ConsumptionsScreen(followed, at(10), WearActions(onConsumption = { k, n -> noted += k to n })) }
