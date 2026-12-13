@@ -23,6 +23,7 @@ biometric = "1.1.0"
 fragment = "1.8.9"
 profileinstaller = "1.4.1"
 work = "2.11.2"
+healthConnect = "1.1.0"
 playServicesWearable = "20.0.1"
 
 [libraries]
@@ -57,6 +58,7 @@ androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", vers
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "fragment" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }

@@ -109,6 +109,10 @@ fun SettingsScreen(
     watchBt: Boolean = false,
     watchBtStatus: String = "",
     onToggleWatchBt: (Boolean) -> Unit = {},
+    /** Health Connect (the phone's health store, where the watch's own app may share its measures). */
+    hcAvailable: Boolean = false,
+    hcStatus: String = "",
+    onImportHealthConnect: () -> Unit = {},
     lockEnabled: Boolean = false,
     onToggleLock: (Boolean) -> Unit = {},
     lastBackup: java.time.LocalDateTime? = null,
@@ -415,6 +419,29 @@ fun SettingsScreen(
                 com.medipote.app.data.MeasureType.entries.forEach { type ->
                     SwitchRow("${type.emoji}  ${type.label}", type in settings.measures) { on ->
                         onChange { it.copy(measures = if (on) it.measures + type else it.measures - type) }
+                    }
+                }
+            }
+
+            SectionTitle("Depuis la montre")
+            SettingsCard {
+                Text(
+                    "Si l'appli de ta montre (Mobvoi Health, par exemple) partage ses mesures avec Health Connect, MédiPote peut reprendre " +
+                        "la fréquence cardiaque, l'oxygène, la respiration et la tension, en lecture seule. Rien ne sort du téléphone. " +
+                        "Il faut d'abord activer ce partage dans l'appli de la montre.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!hcAvailable) {
+                    Text(
+                        "Health Connect n'est pas disponible sur ce téléphone.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    androidx.compose.material3.FilledTonalButton(onClick = onImportHealthConnect, modifier = Modifier.fillMaxWidth()) {
+                        Text("⌚  Importer depuis Health Connect")
+                    }
+                    if (hcStatus.isNotBlank()) {
+                        Text(hcStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

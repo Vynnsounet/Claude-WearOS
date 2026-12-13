@@ -1,0 +1,111 @@
+package com.medipote.app.health
+
+import android.content.Context
+import androidx.core.content.edit
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RespiratoryRateRecord
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import com.medipote.app.data.MeasureType
+import com.medipote.app.domain.HcReading
+import com.medipote.app.domain.HealthImport
+import com.medipote.app.repository
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.reflect.KClass
+
+/**
+ * Reads, on request, what the watch's own health app shares with Health Connect (Android's health store, on the phone):
+ * heart rate, oxygen, breathing and blood pressure. Read only, nothing leaves the phone, no Internet.
+ */
+object HealthConnectImport {
+    private const val PREFS = "health_connect"
+    private const val KEY_LAST = "last_import"
+    private const val KEY_STATUS = "status"
+    private const val MAX_DAYS = 7L
+    private const val MAX_PER_KIND = 200
+
+    private val KINDS: List<KClass<out Record>> = listOf(
+        HeartRateRecord::class, OxygenSaturationRecord::class, RespiratoryRateRecord::class, BloodPressureRecord::class,
+    )
+    val PERMISSIONS: Set<String> = KINDS.map { HealthPermission.getReadPermission(it) }.toSet()
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun lastStatus(context: Context): String = prefs(context).getString(KEY_STATUS, "").orEmpty()
+
+    fun lastImport(context: Context): Long = prefs(context).getLong(KEY_LAST, 0L)
+
+    /** Whether Health Connect exists on this phone (built in from Android 14, an app from the Play Store before). */
+    fun available(context: Context): Boolean = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
+
+    fun requestContract() = PermissionController.createRequestPermissionResultContract()
+
+    suspend fun granted(context: Context): Set<String> =
+        runCatching { HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+
+    /** Reads what is new since the last import (7 days at most) and records it; returns a sentence for the person. */
+    suspend fun import(context: Context): String {
+        val app = context.applicationContext
+        val message = runCatching { run(app) }.getOrElse { "Impossible de lire Health Connect pour l'instant." }
+        prefs(app).edit { putString(KEY_STATUS, message) }
+        return message
+    }
+
+    private suspend fun run(app: Context): String {
+        if (!available(app)) return "Health Connect n'est pas disponible sur ce téléphone."
+        val client = HealthConnectClient.getOrCreate(app)
+        val granted = client.permissionController.getGrantedPermissions()
+        val allowed = KINDS.filter { HealthPermission.getReadPermission(it) in granted }
+        if (allowed.isEmpty()) return "MédiPote n'a pas encore l'autorisation de lire Health Connect."
+        val now = Instant.now()
+        val last = prefs(app).getLong(KEY_LAST, 0L)
+        val since = maxOf(now.minus(Duration.ofDays(MAX_DAYS)), if (last > 0) Instant.ofEpochMilli(last).minus(Duration.ofHours(6)) else Instant.EPOCH)
+        val zone = ZoneId.systemDefault()
+        val readings = ArrayList<HcReading>()
+        for (kind in allowed) readings += read(client, kind, since, now, zone)
+        val repo = app.repository
+        var added = 0
+        repo.update { state -> HealthImport.merge(state, readings, zone).also { added = it.second }.first }
+        repo.flush()
+        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()) }
+        return when {
+            added > 0 -> "$added mesure${if (added > 1) "s" else ""} importée${if (added > 1) "s" else ""} depuis Health Connect."
+            readings.isEmpty() -> "Rien de nouveau dans Health Connect. Vérifie que l'appli de ta montre y partage ses mesures."
+            else -> "Tout était déjà importé."
+        }
+    }
+
+    private suspend fun read(client: HealthConnectClient, kind: KClass<out Record>, since: Instant, until: Instant, zone: ZoneId): List<HcReading> {
+        val records = ArrayList<Record>()
+        var token: String? = null
+        do {
+            val response = client.readRecords(
+                ReadRecordsRequest(kind, TimeRangeFilter.between(since, until), pageSize = 500, pageToken = token),
+            )
+            records += response.records
+            token = response.pageToken
+        } while (token != null && records.size < MAX_PER_KIND * 10)
+        return when (kind) {
+            HeartRateRecord::class -> HealthImport.heartRateBlocks(
+                records.filterIsInstance<HeartRateRecord>().flatMap { r -> r.samples.map { it.time to it.beatsPerMinute } }, zone,
+            )
+            OxygenSaturationRecord::class -> records.filterIsInstance<OxygenSaturationRecord>().takeLast(MAX_PER_KIND).map {
+                HcReading(MeasureType.OXYGEN, "hc-spo2-${it.metadata.id}", it.time, it.percentage.value)
+            }
+            RespiratoryRateRecord::class -> records.filterIsInstance<RespiratoryRateRecord>().takeLast(MAX_PER_KIND).map {
+                HcReading(MeasureType.RESPIRATION, "hc-resp-${it.metadata.id}", it.time, it.rate)
+            }
+            else -> records.filterIsInstance<BloodPressureRecord>().takeLast(MAX_PER_KIND).map {
+                HcReading(MeasureType.BLOOD_PRESSURE, "hc-bp-${it.metadata.id}", it.time, it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury)
+            }
+        }
+    }
+}

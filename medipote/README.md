@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Les mesures de la montre, depuis Health Connect (1.55)
+
+**Paramètres › Mesures de santé › Depuis la montre** : si l'appli de ta montre (Mobvoi Health, par exemple) partage ses mesures avec **Health Connect**, MédiPote reprend fréquence cardiaque, oxygène, respiration et tension,
+en lecture seule et sans Internet. Il faut d'abord activer ce partage dans l'appli de la montre. La fréquence cardiaque est résumée par blocs de quatre heures.
+
 ## Respiration et pression depuis la montre (1.54, montre 1.20)
 
 Sur la montre, **🫁 Compter ma respiration** (touche à chaque respiration pendant 30 s, le total est doublé en brpm) et **🩺 Noter ma pression** (les deux chiffres de ton tensiomètre). Tout arrive dans les mesures du téléphone.

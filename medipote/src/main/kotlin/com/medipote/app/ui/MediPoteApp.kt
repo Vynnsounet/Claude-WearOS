@@ -180,6 +180,24 @@ fun MediPoteApp(vm: AppViewModel) {
                 vm.message("Sans l'autorisation « Appareils à proximité », le lien Bluetooth ne peut pas marcher")
             }
         }
+        // Measures the watch's own health app shares with Health Connect: read on request, then again at each opening.
+        val hcScope = androidx.compose.runtime.rememberCoroutineScope()
+        var hcStatus by remember { mutableStateOf(com.medipote.app.health.HealthConnectImport.lastStatus(context)) }
+        fun importHealthConnect() {
+            hcScope.launch {
+                hcStatus = "Lecture de Health Connect…"
+                val message = com.medipote.app.health.HealthConnectImport.import(context)
+                hcStatus = message
+                vm.message(message)
+            }
+        }
+        val healthPermission = rememberLauncherForActivityResult(com.medipote.app.health.HealthConnectImport.requestContract()) { granted ->
+            if (granted.isNotEmpty()) importHealthConnect()
+            else {
+                hcStatus = "Sans autorisation, MédiPote ne peut rien lire dans Health Connect."
+                vm.message(hcStatus)
+            }
+        }
         val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
             val name = pendingPhoto
             pendingPhoto = null
@@ -198,6 +216,10 @@ fun MediPoteApp(vm: AppViewModel) {
             quietChannels = Notifications.quietChannels(context)
             exactAllowed = ReminderScheduler.canScheduleExact(context)
             com.medipote.app.wear.BtLink.start(context)
+            // Once the person has asked for it, what is new in Health Connect comes in at each opening.
+            if (com.medipote.app.health.HealthConnectImport.lastImport(context) > 0L && com.medipote.app.health.HealthConnectImport.available(context)) {
+                hcScope.launch { hcStatus = com.medipote.app.health.HealthConnectImport.import(context) }
+            }
             watchBtStatus = com.medipote.app.wear.BtLink.status(context)
             batteryRestricted = isBatteryRestricted(context)
             vm.onResume()
@@ -1566,6 +1588,15 @@ fun MediPoteApp(vm: AppViewModel) {
                                     vm.message("Lien Bluetooth activé. Ouvre MédiPote sur la montre pour la relier")
                                 }
                                 else -> bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            }
+                        },
+                        hcAvailable = com.medipote.app.health.HealthConnectImport.available(context),
+                        hcStatus = hcStatus,
+                        onImportHealthConnect = {
+                            hcScope.launch {
+                                val granted = com.medipote.app.health.HealthConnectImport.granted(context)
+                                if (granted.containsAll(com.medipote.app.health.HealthConnectImport.PERMISSIONS)) importHealthConnect()
+                                else healthPermission.launch(com.medipote.app.health.HealthConnectImport.PERMISSIONS)
                             }
                         },
                         onSyncWatch = {

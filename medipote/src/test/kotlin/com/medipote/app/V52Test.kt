@@ -3,13 +3,17 @@ package com.medipote.app
 import com.medipote.app.data.AppState
 import com.medipote.app.data.MeasureType
 import com.medipote.app.data.Measurement
+import com.medipote.app.domain.HcReading
+import com.medipote.app.domain.HealthImport
 import com.medipote.app.domain.Level
 import com.medipote.app.domain.Measures
 import com.medipote.app.domain.Understand
 import com.medipote.app.wear.WatchBridge
 import com.medipote.sync.WatchAction
 import org.junit.Assert.assertFalse
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -87,5 +91,52 @@ class V52Test {
         // The small number must be smaller than the big one.
         assertEquals(s, WatchBridge.apply(s, WatchAction("2", WatchAction.BLOOD_PRESSURE, at(9).toString(), value = 80.0, value2 = 120.0), at(9, 5)))
         assertEquals(s, WatchBridge.apply(s, WatchAction("3", WatchAction.BLOOD_PRESSURE, at(9).toString(), value = 120.0), at(9, 5)))
+    }
+
+    private val utc = ZoneOffset.UTC
+    private fun instant(h: Int, m: Int = 0) = day.atTime(h, m).toInstant(utc)
+
+    @Test
+    fun heartRateSamplesBecomeOneReadingPerBlockOfHours() {
+        val samples = listOf(
+            instant(8, 0) to 70L, instant(8, 30) to 80L, instant(9, 59) to 90L, // one block (8 h to 12 h): 80
+            instant(12, 5) to 60L, instant(13, 0) to 64L, // the next: 62
+            instant(14, 0) to 900L, // not a heart rate
+        )
+        val blocks = HealthImport.heartRateBlocks(samples, utc)
+        assertEquals(listOf(80.0, 62.0), blocks.map { it.value })
+        assertEquals(2, blocks.map { it.id }.distinct().size)
+    }
+
+    @Test
+    fun whatHealthConnectSharesIsAddedOnce_andTurnsTheMeasuresOn() {
+        val readings = listOf(
+            HcReading(MeasureType.OXYGEN, "hc-spo2-a", instant(8), 97.0),
+            HcReading(MeasureType.RESPIRATION, "hc-resp-a", instant(8, 5), 15.4),
+            HcReading(MeasureType.BLOOD_PRESSURE, "hc-bp-a", instant(8, 10), 126.4, 81.2),
+            HcReading(MeasureType.BLOOD_PRESSURE, "hc-bp-bad", instant(8, 20), 80.0, 120.0), // the small number is bigger: ignored
+            HcReading(MeasureType.OXYGEN, "hc-spo2-nonsense", instant(8, 30), 12.0),
+        )
+        val (once, added) = HealthImport.merge(AppState(), readings, utc)
+        assertEquals(3, added)
+        assertEquals(97.0, once.measurements.single { it.type == MeasureType.OXYGEN }.value, 0.0)
+        assertEquals(15.0, once.measurements.single { it.type == MeasureType.RESPIRATION }.value, 0.0)
+        val bp = once.measurements.single { it.type == MeasureType.BLOOD_PRESSURE }
+        assertEquals(126.0, bp.value, 0.0)
+        assertEquals(81.0, bp.value2!!, 0.0)
+        assertEquals(HealthImport.NOTE, bp.notes)
+        assertEquals(day.atTime(8, 10), bp.at)
+        assertTrue(setOf(MeasureType.OXYGEN, MeasureType.RESPIRATION, MeasureType.BLOOD_PRESSURE).all { it in once.settings.measures })
+        // A second import of the same readings changes nothing.
+        val (twice, again) = HealthImport.merge(once, readings, utc)
+        assertEquals(0, again)
+        assertEquals(once, twice)
+    }
+
+    @Test
+    fun theTimeIsTheLocalOneOfThePhone() {
+        val paris = java.time.ZoneId.of("Europe/Paris")
+        val (s, _) = HealthImport.merge(AppState(), listOf(HcReading(MeasureType.OXYGEN, "o", Instant.parse("2027-09-14T06:00:00Z"), 96.0)), paris)
+        assertEquals(day.atTime(8, 0), s.measurements.single().at)
     }
 }

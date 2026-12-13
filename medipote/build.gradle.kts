@@ -28,8 +28,8 @@ android {
         applicationId = "com.medipote.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 76
-        versionName = "1.54.0"
+        versionCode = 77
+        versionName = "1.55.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
@@ -118,6 +118,7 @@ dependencies {
     // Glance pulls WorkManager 2.7.1, whose Room 2.2.5 keep rules predate R8 full mode: the release
     // build then lost WorkDatabase_Impl's constructor and crashed at launch. Use a current WorkManager.
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.health.connect)
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(platform(libs.compose.bom))

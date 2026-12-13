@@ -66,6 +66,14 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.55.0 — reprendre les mesures de la montre depuis Health Connect
+
+- Paramètres › Mesures de santé › **Depuis la montre** : bouton « Importer depuis Health Connect » (fréquence cardiaque, oxygène, respiration, tension), lecture seule ;
+  puis import automatique à chaque ouverture, sur 7 jours au plus ; sans doublon (identifiants stables) ;
+- la fréquence cardiaque est résumée par blocs de 4 h (moyenne), pour ne pas inonder la liste ;
+- conversion pure dans `HealthImport` (testée) ; lecture dans `HealthConnectImport` (non testée sur appareil : dépend de ce que l'appli de la montre partage vraiment) ;
+- permissions ajoutées : `READ_HEART_RATE`, `READ_OXYGEN_SATURATION`, `READ_RESPIRATORY_RATE`, `READ_BLOOD_PRESSURE` (demandées à l'import) ; toujours aucune permission Internet.
+
 ### 1.54.0 (montre 1.20.0) — respiration et pression depuis la montre
 
 - la montre compte la respiration (30 s de touches, doublées en brpm, ou réglage à la main) et note la pression artérielle (deux nombres, −/+ par 1 ou 5) ;
