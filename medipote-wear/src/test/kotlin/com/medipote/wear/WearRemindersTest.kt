@@ -34,17 +34,21 @@ class WearRemindersTest {
         context.store.onSnapshot(sampleSnapshot(day))
     }
 
+    /** The reminders' alarms, without the periodic Bluetooth sync one. */
+    private fun reminderAlarms(alarms: org.robolectric.shadows.ShadowAlarmManager) =
+        alarms.scheduledAlarms.count { shadowOf(it.operation).savedIntent.component?.className != BtSyncReceiver::class.java.name }
+
     @Test
     fun alarmsFollowTheSnapshot() {
         Reminders.schedule(context, at(7))
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
         // 8:00, its follow-up, 11:00 water and 12:00.
-        assertEquals(4, alarms.scheduledAlarms.size)
+        assertEquals(4, reminderAlarms(alarms))
         // The 8:00 doses taken on the watch: their two alarms go away.
         val keys = context.store.snapshot!!.doses.filter { it.time == at(8).toString() }.map { it.key }
         WearLink.send(context, WearLink.action(WatchAction.TAKE, at(7, 50), doseKeys = keys))
         Reminders.schedule(context, at(7, 51))
-        assertEquals(2, alarms.scheduledAlarms.size)
+        assertEquals(2, reminderAlarms(alarms))
     }
 
     @Test
