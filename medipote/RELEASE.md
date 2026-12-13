@@ -66,6 +66,12 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.54.0 (montre 1.20.0) — respiration et pression depuis la montre
+
+- la montre compte la respiration (30 s de touches, doublées en brpm, ou réglage à la main) et note la pression artérielle (deux nombres, −/+ par 1 ou 5) ;
+- `WatchAction.RESPIRATION` et `BLOOD_PRESSURE` (nouveau champ `value2`, 0 par défaut : les anciennes montres restent lisibles) ;
+- côté téléphone, ces gestes deviennent des mesures « Depuis la montre » et activent la mesure dans Paramètres.
+
 ### 1.53.0 — la respiration rejoint les mesures
 
 - nouvelle mesure **Respiration** (respirations par minute, « brpm », repères d'adulte au repos 12 à 20) : saisie, courbe avec zone de repère,

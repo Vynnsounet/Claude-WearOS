@@ -455,6 +455,10 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Respiration et pression depuis la montre (1.54, montre 1.20)
+
+Sur la montre, **🫁 Compter ma respiration** (touche à chaque respiration pendant 30 s, le total est doublé en brpm) et **🩺 Noter ma pression** (les deux chiffres de ton tensiomètre). Tout arrive dans les mesures du téléphone.
+
 ## La respiration dans les mesures (1.53)
 
 Dans **Paramètres › Mesures de santé**, coche **Respiration** (en respirations par minute, « brpm ») à côté de **Pression artérielle** et **Fréquence cardiaque** : saisie, courbe avec zone de repère, moyenne et rapport du médecin.
