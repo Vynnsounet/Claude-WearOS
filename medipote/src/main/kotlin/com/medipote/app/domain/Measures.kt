@@ -78,6 +78,11 @@ object Measures {
             m.value < 95 -> Assessment(Level.LOW, "Un peu basse (sous 95 %).")
             else -> Assessment(Level.NORMAL, "Normale (95 % ou plus).")
         }
+        MeasureType.RESPIRATION -> when {
+            m.value > 20 -> Assessment(Level.HIGH, "Rapide pour une respiration au repos (plus de 20 par minute, repères d'adulte).")
+            m.value < 12 -> Assessment(Level.LOW, "Lente pour une respiration au repos (moins de 12 par minute, repères d'adulte).")
+            else -> Assessment(Level.NORMAL, "Dans les repères d'adulte au repos (12 à 20 par minute).")
+        }
         // Weight is shown as it is, without a BMI or a verdict: it shouldn't make anyone feel judged.
         MeasureType.WEIGHT -> null
     }
@@ -173,6 +178,7 @@ object Measures {
                 }
             }
             MeasureType.HEART_RATE -> out += Insight("Pouls moyen : ${r.average!!.roundToInt()} bpm.", Tone.INFO)
+            MeasureType.RESPIRATION -> out += Insight("Respiration moyenne : ${r.average!!.roundToInt()} par minute.", Tone.INFO)
             MeasureType.OXYGEN -> {
                 val low = r.values.count { it.value < 95 }
                 if (low > 0) out += Insight("$low mesure${if (low > 1) "s" else ""} sous 95 %.", Tone.WARN)

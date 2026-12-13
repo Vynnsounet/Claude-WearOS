@@ -66,6 +66,13 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.53.0 — la respiration rejoint les mesures
+
+- nouvelle mesure **Respiration** (respirations par minute, « brpm », repères d'adulte au repos 12 à 20) : saisie, courbe avec zone de repère,
+  moyenne, rapport du médecin, et un conseil discret si elle est inhabituelle (30 ou plus, ou moins de 8) ;
+- les noms des deux autres sont plus explicites : **Pression artérielle** (ex-« Tension ») et **Fréquence cardiaque** (ex-« Pouls ») ;
+- les mesures restent à cocher dans Paramètres › Mesures de santé (aucune n'est affichée par défaut) ; les anciennes sauvegardes se chargent comme avant.
+
 ### 1.52.0 (montre 1.19.0) — lien Bluetooth direct avec la montre
 
 Pour les montres qui ne se relient pas avec l'appli Wear OS de Google (TicWatch gérée par Mobvoi Health) :

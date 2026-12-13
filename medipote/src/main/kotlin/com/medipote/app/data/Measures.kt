@@ -15,12 +15,14 @@ enum class MeasureType(
     val max: Double,
     val emoji: String,
 ) {
-    BLOOD_PRESSURE("Tension", "mmHg", 0, 40.0, 260.0, "🩺"),
-    HEART_RATE("Pouls", "bpm", 0, 25.0, 250.0, "❤️"),
+    BLOOD_PRESSURE("Pression artérielle", "mmHg", 0, 40.0, 260.0, "🩺"),
+    HEART_RATE("Fréquence cardiaque", "bpm", 0, 25.0, 250.0, "❤️"),
     GLUCOSE("Glycémie", "g/L", 2, 0.2, 6.0, "🩸"),
     WEIGHT("Poids", "kg", 1, 2.0, 400.0, "⚖️"),
     TEMPERATURE("Température", "°C", 1, 33.0, 43.0, "🌡️"),
-    OXYGEN("Saturation en oxygène", "%", 0, 50.0, 100.0, "💨");
+    OXYGEN("Saturation en oxygène", "%", 0, 50.0, 100.0, "💨"),
+    /** Respirations per minute, at rest. Added last: the order of the entries is the order of the lists. */
+    RESPIRATION("Respiration", "brpm", 0, 4.0, 80.0, "🫁");
 
     fun format(v: Double): String = "%.${decimals}f".format(java.util.Locale.FRANCE, v)
 }

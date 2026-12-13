@@ -201,6 +201,7 @@ fun MeasureDetailScreen(
         MeasureType.GLUCOSE -> 0.70..1.10
         MeasureType.TEMPERATURE -> 35.5..37.9
         MeasureType.OXYGEN -> 95.0..100.0
+        MeasureType.RESPIRATION -> 12.0..20.0
         MeasureType.WEIGHT -> null
     }
     Scaffold(
@@ -395,7 +396,11 @@ fun MeasureEditorScreen(
                     singleLine = true,
                     keyboardOptions = decimalKeyboard,
                     isError = valueText.isNotEmpty() && !valueOk,
-                    supportingText = if (valueText.isNotEmpty() && !valueOk) ({ Text("Valeur attendue entre ${type.format(type.min)} et ${type.format(type.max)}") }) else null,
+                    supportingText = when {
+                        valueText.isNotEmpty() && !valueOk -> ({ Text("Valeur attendue entre ${type.format(type.min)} et ${type.format(type.max)}") })
+                        type == MeasureType.RESPIRATION -> ({ Text("Compte les respirations pendant une minute entière, au repos") })
+                        else -> null
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (type == MeasureType.GLUCOSE) {

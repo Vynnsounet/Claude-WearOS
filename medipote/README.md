@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## La respiration dans les mesures (1.53)
+
+Dans **Paramètres › Mesures de santé**, coche **Respiration** (en respirations par minute, « brpm ») à côté de **Pression artérielle** et **Fréquence cardiaque** : saisie, courbe avec zone de repère, moyenne et rapport du médecin.
+Compte les respirations pendant une minute entière, au repos. Les repères sont ceux d'un adulte (12 à 20) ; l'appli n'établit aucun diagnostic.
+
 ## Un lien Bluetooth direct avec la montre (1.52, montre 1.19)
 
 Si ta montre ne se relie pas avec l'appli Wear OS de Google (TicWatch gérée par Mobvoi Health, par exemple), active **Paramètres › Montre › Lien Bluetooth direct**. Le téléphone reste à l'écoute de la montre

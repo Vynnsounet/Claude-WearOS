@@ -224,6 +224,7 @@ object DoctorReports {
                     MeasureType.HEART_RATE -> 50.0..100.0
                     MeasureType.TEMPERATURE -> 35.5..37.9
                     MeasureType.OXYGEN -> 95.0..100.0
+                    MeasureType.RESPIRATION -> 12.0..20.0
                     MeasureType.WEIGHT -> null
                 }
                 blocks += ReportBlock.Chart(type.label, r.values.map { it.at to listOfNotNull(it.value, it.value2) }, { v -> type.format(v) }, band)

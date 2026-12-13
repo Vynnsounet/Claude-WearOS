@@ -273,6 +273,9 @@ object Understand {
         recent(MeasureType.HEART_RATE, 2).firstOrNull()?.let { m ->
             if (m.value > 120 || m.value < 40) add(Concern("pulse", Urgency.SOON, "Un pouls inhabituel", listOf("Dernière mesure : ${m.value.toInt()} bpm au repos. Refais-la assis·e et au calme ; si elle persiste ou avec un malaise, parles-en à un médecin (15 en cas de malaise).")))
         }
+        recent(MeasureType.RESPIRATION, 2).firstOrNull()?.let { m ->
+            if (m.value >= 30 || m.value < 8) add(Concern("breath", Urgency.SOON, "Une respiration inhabituelle", listOf("Dernière mesure : ${m.value.toInt()} respirations par minute au repos. Refais-la assis·e et au calme, en comptant une minute entière ; si elle persiste, ou avec un essoufflement ou un malaise, appelle le 15.")))
+        }
         val temps = recent(MeasureType.TEMPERATURE, 3)
         val hot = temps.map { it.at.toLocalDate() }.distinct().filter { d -> temps.any { it.at.toLocalDate() == d && it.value >= 38.0 } }
         when {

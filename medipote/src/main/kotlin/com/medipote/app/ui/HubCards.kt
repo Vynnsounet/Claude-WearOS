@@ -210,7 +210,7 @@ object HubPreviews {
         return if (n == 0) "Rien d'inhabituel dans tes notes" else "$n chose${if (n > 1) "s" else ""} à regarder"
     }
 
-    fun measures(state: AppState): String = state.settings.measures.joinToString(", ") { it.label.lowercase() }.ifEmpty { "Tension, poids, pouls…" }
+    fun measures(state: AppState): String = state.settings.measures.joinToString(", ") { it.label.lowercase() }.ifEmpty { "Pression, pouls, respiration, poids…" }
 
     fun symptoms(state: AppState, now: LocalDateTime): String {
         val notes = Wellbeing.notesOn(state, now.toLocalDate())

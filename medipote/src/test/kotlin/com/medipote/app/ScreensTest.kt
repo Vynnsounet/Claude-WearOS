@@ -1016,7 +1016,7 @@ class ScreensTest {
     @Config(qualifiers = "w400dp-h1600dp-xhdpi")
     fun measuresTab() {
         render("measures") { com.medipote.app.ui.measures.MeasuresScreen(richState(), now, {}, {}, {}) }
-        compose.onNodeWithText("Tension").assertExists()
+        compose.onNodeWithText("Pression artérielle").assertExists()
         compose.onNodeWithText("Poids").assertExists()
     }
 
