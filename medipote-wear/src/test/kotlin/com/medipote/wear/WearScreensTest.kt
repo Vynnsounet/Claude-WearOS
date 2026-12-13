@@ -88,6 +88,13 @@ class WearScreensTest {
     }
 
     @Test
+    fun notLinkedYetShowsHowTheBluetoothLinkIsGoing() {
+        render("wear_empty_bt") { HomeScreen(WearState(), at(8, 5), null, WearActions(), onOpenHeartRate = {}, linkStatus = "Téléphone introuvable") }
+        compose.onNodeWithText("Téléphone introuvable").assertExists()
+        compose.onNodeWithText("Réessayer").assertExists()
+    }
+
+    @Test
     fun pulse() {
         var saved: Int? = null
         render("wear_pulse") { PulseContent(available = true, allowed = true, live = 71, steady = 72, timedOut = false, onAllow = {}, onRetry = {}, onSave = { saved = it }) }

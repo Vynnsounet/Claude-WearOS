@@ -455,6 +455,12 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Un lien Bluetooth direct avec la montre (1.52, montre 1.19)
+
+Si ta montre ne se relie pas avec l'appli Wear OS de Google (TicWatch gérée par Mobvoi Health, par exemple), active **Paramètres › Montre › Lien Bluetooth direct**. Le téléphone reste à l'écoute de la montre
+(une notification discrète reste affichée, toujours sans Internet) ; la montre vient chercher l'état et dépose ses notes. Il faut avoir associé la montre au téléphone en Bluetooth, et autoriser « Appareils à proximité »
+des deux côtés.
+
 ## La montre fait plus (1.51, montre 1.18)
 
 La montre sonne maintenant **la limite de la pilule, la fin de journée et les tâches du dossier MDPH** même loin du téléphone, et on peut y noter **une douleur** (endroit, puis intensité sur 10) et **ses consommations**

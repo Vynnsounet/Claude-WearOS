@@ -797,5 +797,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action !in expected) return
         val repo = context.repository
         ReminderScheduler.reschedule(context, repo.state.value, repo.now())
+        // The direct Bluetooth link with the watch, when it is on, listens again after a restart or an update.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) com.medipote.app.wear.BtLink.start(context)
     }
 }

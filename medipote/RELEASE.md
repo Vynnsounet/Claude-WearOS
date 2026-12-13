@@ -66,6 +66,21 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.52.0 (montre 1.19.0) — lien Bluetooth direct avec la montre
+
+Pour les montres qui ne se relient pas avec l'appli Wear OS de Google (TicWatch gérée par Mobvoi Health) :
+
+- protocole partagé `BtProtocol` (module `medipote-sync`) : connexion RFCOMM courte, requête (bonjour + actions faites
+  au poignet) puis réponse (confirmations, état, image du compagnon) ; testé avec des flux en mémoire ;
+- téléphone : `BtLinkService`, service de premier plan « appareil connecté », qui écoute la montre ; **désactivé par défaut**,
+  interrupteur « Lien Bluetooth direct » dans Paramètres › Montre ; toujours sans permission Internet ;
+  nouvelles permissions : `BLUETOOTH_CONNECT` (demandée à l'activation), `FOREGROUND_SERVICE(_CONNECTED_DEVICE)` ;
+- montre : `BtLink` ouvre la connexion vers le téléphone associé (à l'ouverture, après chaque action, au redémarrage et environ
+  toutes les 30 min), avec la phrase d'état sur l'écran « pas encore reliée » ; permission `BLUETOOTH_CONNECT` demandée à l'ouverture ;
+- le lien Google (data layer) reste utilisé quand il fonctionne ; les actions sont dédoublonnées par identifiant.
+
+**Non testé sur de vrais appareils** (aucun Bluetooth dans l'environnement de construction) : seuls le protocole et les écrans le sont.
+
 ### 1.51.0 (montre 1.18.0) — la montre sonne la pilule, la fin de journée et le dossier MDPH, et note douleur et consommations
 
 - **La montre sonne d'elle-même** (même loin du téléphone) : la limite de la pilule (« il reste un peu de temps » / « pilule oubliée »), la note de fin de journée et les tâches datées du dossier MDPH. Le téléphone envoie

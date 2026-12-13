@@ -212,5 +212,6 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action !in expected) return
         Reminders.schedule(context)
         WearLink.hello(context)
+        BtLink.scheduleNext(context)
     }
 }

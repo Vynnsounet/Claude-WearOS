@@ -31,6 +31,7 @@ object WearLink {
         val app = context.applicationContext
         app.store.add(action)
         Reminders.schedule(app)
+        BtLink.syncAsync(app)
         io.execute {
             runCatching {
                 val request = PutDataMapRequest.create("${WatchSync.PATH_ACTIONS}/${action.id}").apply {
@@ -41,6 +42,10 @@ object WearLink {
         }
     }
 
+    /** The hello's payload: « 2 » when this watch rings its reminders itself (including the pill's limit, the end of the day and the MDPH tasks), « 0 » otherwise. */
+    fun helloChar(context: Context): Char =
+        if (Reminders.canNotify(context)) WatchSync.HELLO_REMINDERS_EXTRA else '0'
+
     /**
      * Tells the phone the watch app is there, and whether it can show reminders itself (the phone
      * then keeps its own reminders off the watch). The phone answers with a fresh snapshot.
@@ -50,10 +55,11 @@ object WearLink {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (!force && now - prefs.getLong(KEY_HELLO, 0L) < HELLO_EVERY_MS) return
+        // Without Google's data layer, the direct Bluetooth link does the same.
+        if (force) BtLink.syncAsync(app)
         io.execute {
             runCatching {
-                // « 2 »: rings its reminders itself, including the pill's limit, the end of the day and the MDPH tasks.
-                val payload = byteArrayOf(if (Reminders.canNotify(app)) WatchSync.HELLO_REMINDERS_EXTRA.code.toByte() else '0'.code.toByte())
+                val payload = byteArrayOf(helloChar(app).code.toByte())
                 val nodes = Tasks.await(Wearable.getNodeClient(app).connectedNodes, 10, TimeUnit.SECONDS)
                 val messages = Wearable.getMessageClient(app)
                 nodes.forEach { node -> runCatching { Tasks.await(messages.sendMessage(node.id, WatchSync.PATH_HELLO, payload), 10, TimeUnit.SECONDS) } }

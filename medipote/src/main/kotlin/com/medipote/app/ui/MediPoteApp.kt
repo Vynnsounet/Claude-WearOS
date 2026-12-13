@@ -168,6 +168,18 @@ fun MediPoteApp(vm: AppViewModel) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+        // The direct Bluetooth link with the watch: the "nearby devices" permission is asked when it is turned on.
+        var watchBt by remember { mutableStateOf(com.medipote.app.wear.BtLink.enabled(context)) }
+        var watchBtStatus by remember { mutableStateOf(com.medipote.app.wear.BtLink.status(context)) }
+        val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                com.medipote.app.wear.BtLink.setEnabled(context, true)
+                watchBt = true
+                vm.message("Lien Bluetooth activé. Ouvre MédiPote sur la montre pour la relier")
+            } else {
+                vm.message("Sans l'autorisation « Appareils à proximité », le lien Bluetooth ne peut pas marcher")
+            }
+        }
         val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
             val name = pendingPhoto
             pendingPhoto = null
@@ -185,6 +197,8 @@ fun MediPoteApp(vm: AppViewModel) {
             notificationsAllowed = Notifications.canPost(context)
             quietChannels = Notifications.quietChannels(context)
             exactAllowed = ReminderScheduler.canScheduleExact(context)
+            com.medipote.app.wear.BtLink.start(context)
+            watchBtStatus = com.medipote.app.wear.BtLink.status(context)
             batteryRestricted = isBatteryRestricted(context)
             vm.onResume()
             // Ask again once per session if reminders are on but the permission is missing.
@@ -1538,6 +1552,22 @@ fun MediPoteApp(vm: AppViewModel) {
                         onOpenCards = { nav.navigate("cards_layout") },
                         watchLastSeen = com.medipote.app.wear.WatchLink.lastSeen(context),
                         watchRings = com.medipote.app.wear.WatchLink.watchHandlesReminders(context),
+                        watchBt = watchBt,
+                        watchBtStatus = watchBtStatus,
+                        onToggleWatchBt = { on ->
+                            when {
+                                !on -> {
+                                    com.medipote.app.wear.BtLink.setEnabled(context, false)
+                                    watchBt = false
+                                }
+                                com.medipote.app.wear.BtLink.hasPermission(context) -> {
+                                    com.medipote.app.wear.BtLink.setEnabled(context, true)
+                                    watchBt = true
+                                    vm.message("Lien Bluetooth activé. Ouvre MédiPote sur la montre pour la relier")
+                                }
+                                else -> bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            }
+                        },
                         onSyncWatch = {
                             com.medipote.app.wear.WatchLink.publish(context, force = true)
                             vm.message("Envoyé à la montre, si elle est à portée")

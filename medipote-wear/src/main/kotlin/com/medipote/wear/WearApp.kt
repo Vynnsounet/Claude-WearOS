@@ -9,6 +9,7 @@ class WearApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Reminders.createChannel(this)
+        BtLink.scheduleNext(this)
     }
 }
 

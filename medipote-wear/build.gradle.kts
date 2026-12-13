@@ -30,8 +30,8 @@ android {
         minSdk = 30 // Wear OS 3+
         targetSdk = 36
         // Same version name as the phone app; a distinct code, as the Play Store asks for watch builds.
-        versionCode = 100031
-        versionName = "1.18.0"
+        versionCode = 100032
+        versionName = "1.19.0"
         manifestPlaceholders["appLabel"] = "MédiPote"
     }
 

@@ -105,6 +105,10 @@ fun SettingsScreen(
     watchRings: Boolean = false,
     nowMs: Long = System.currentTimeMillis(),
     onSyncWatch: () -> Unit = {},
+    /** The direct Bluetooth link (for watches that cannot be linked through Google's Wear OS app), and how it is going. */
+    watchBt: Boolean = false,
+    watchBtStatus: String = "",
+    onToggleWatchBt: (Boolean) -> Unit = {},
     lockEnabled: Boolean = false,
     onToggleLock: (Boolean) -> Unit = {},
     lastBackup: java.time.LocalDateTime? = null,
@@ -542,6 +546,7 @@ fun SettingsScreen(
                     Text("⌚ Aucune montre reliée", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "Installe MédiPote sur ta montre Wear OS puis ouvre-la une fois : elle se relie toute seule. " +
+                            "Si elle ne se relie pas (montre gérée par Mobvoi Health, par exemple), essaie le lien Bluetooth direct ci-dessous. " +
                             "Tu pourras valider tes prises, noter ton eau et mesurer ton pouls au poignet.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -565,6 +570,19 @@ fun SettingsScreen(
                 }
                 androidx.compose.material3.FilledTonalButton(onClick = onSyncWatch, modifier = Modifier.fillMaxWidth()) {
                     Text("Synchroniser la montre maintenant")
+                }
+                SwitchRow(
+                    "Lien Bluetooth direct", watchBt,
+                    supporting = "Pour une montre qui ne se relie pas avec l'appli Wear OS de Google (TicWatch avec Mobvoi Health, par exemple). " +
+                        "Le téléphone reste à l'écoute de la montre, sans Internet ; une petite notification discrète reste affichée. " +
+                        "Sur la montre, ouvre MédiPote et autorise « Appareils à proximité ».",
+                ) { v -> onToggleWatchBt(v) }
+                if (watchBt && watchBtStatus.isNotBlank()) {
+                    Text(
+                        watchBtStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

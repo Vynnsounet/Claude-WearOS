@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import com.medipote.sync.WatchDoseState
 import com.medipote.sync.WatchPlanner
 import com.medipote.sync.WatchPrn
 import com.medipote.sync.WatchSnapshot
+import com.medipote.wear.BtLink
 import com.medipote.wear.HeartRateSensor
 import com.medipote.wear.Reminders
 import com.medipote.wear.WearLink
@@ -125,6 +127,7 @@ fun MediPoteWearApp() {
         onPain = { place, level -> send(WatchAction.PAIN, treatmentId = place, value = level.toDouble()) },
         onRetry = { WearLink.hello(context) },
     )
+    val linkStatus by BtLink.status.collectAsState()
     MediPoteWearTheme {
         AppScaffold {
             SwipeDismissableNavHost(navController = nav, startDestination = "home") {
@@ -139,6 +142,7 @@ fun MediPoteWearApp() {
                         onOpenMissions = { nav.navigate("missions") },
                         onOpenConsumptions = { nav.navigate("consumptions") },
                         onOpenPain = { nav.navigate("pain") },
+                        linkStatus = linkStatus,
                     )
                 }
                 composable("consumptions") {
@@ -205,6 +209,7 @@ fun HomeScreen(
     onOpenMissions: () -> Unit = {},
     onOpenConsumptions: () -> Unit = {},
     onOpenPain: () -> Unit = {},
+    linkStatus: String = "",
 ) {
     val snapshot = state.snapshot
     val listState = rememberTransformingLazyColumnState()
@@ -221,6 +226,17 @@ fun HomeScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
+                }
+                if (linkStatus.isNotBlank()) {
+                    item {
+                        Text(
+                            linkStatus,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        )
+                    }
                 }
                 item { FilledTonalButton(onClick = actions.onRetry, label = { Text("Réessayer") }, modifier = Modifier.fillMaxWidth()) }
                 return@TransformingLazyColumn
