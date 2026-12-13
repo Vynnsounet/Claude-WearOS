@@ -204,6 +204,55 @@ class WearScreensTest {
         compose.onNodeWithText("Se reposer compte aussi", substring = true).performScrollTo().assertExists()
     }
 
+    private val followed = snapshot.copy(
+        countsDate = day.toString(), painToday = 4,
+        consumptions = listOf(
+            com.medipote.sync.WatchConsumption("TOBACCO", "🚬", "Cigarettes", today = 3, step = 1, unit = "cigarette"),
+            com.medipote.sync.WatchConsumption("VAPE", "💨", "Vape", today = 20, step = 10, unit = "bouffées"),
+        ),
+        painPlaces = listOf(com.medipote.sync.WatchPainPlace("p_lumbar", "Bas du dos (lombaires)"), com.medipote.sync.WatchPainPlace("p_head", "Crâne, tête")),
+    )
+
+    @Test
+    fun painAndConsumptionsAppearOnlyWhenThereIsSomethingToNote() {
+        render("wear_home_followed") { HomeScreen(WearState(followed), at(10), null, WearActions(), onOpenHeartRate = {}) }
+        compose.onNodeWithText("🩹 Douleur").performScrollTo().assertExists()
+        compose.onNodeWithText("Aujourd'hui : jusqu'à 4/10").performScrollTo().assertExists()
+        compose.onNodeWithText("🍃 Consommations").performScrollTo().assertExists()
+        compose.onNodeWithText("🚬 3 · 💨 20").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun consumptionsAreNotedByOneOrTenPuffs_andTakenBack() {
+        val noted = mutableListOf<Pair<String, Int>>()
+        render("wear_consumptions") { com.medipote.wear.ui.ConsumptionsScreen(followed, at(10), WearActions(onConsumption = { k, n -> noted += k to n })) }
+        compose.onNodeWithText("🚬 Cigarettes · 3 aujourd'hui").assertExists()
+        compose.onNodeWithText("+1").performClick()
+        compose.onNodeWithText("−1").performClick()
+        compose.onNodeWithText("+10").performScrollTo().performClick()
+        compose.onNodeWithText("−10").performScrollTo().performClick()
+        assertEquals(listOf("TOBACCO" to 1, "TOBACCO" to -1, "VAPE" to 10, "VAPE" to -10), noted)
+    }
+
+    @Test
+    fun aPainPlaceIsPicked() {
+        var picked: String? = null
+        render("wear_pain_places") { com.medipote.wear.ui.PainPlacesScreen(followed, at(10), onPick = { picked = it }) }
+        compose.onNodeWithText("Bas du dos (lombaires)").performClick()
+        assertEquals("p_lumbar", picked)
+    }
+
+    @Test
+    fun aPainLevelIsChosenWithPlusAndMinus() {
+        var saved: Int? = null
+        render("wear_pain") { com.medipote.wear.ui.PainScreen(followed.painPlaces.first(), onSave = { saved = it }) }
+        compose.onNodeWithText("sur 10").assertExists()
+        compose.onNodeWithText("+").performClick()
+        compose.onNodeWithText("+").performClick()
+        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
+        assertEquals(7, saved)
+    }
+
     private fun render(name: String, content: @Composable () -> Unit) {
         compose.setContent { MediPoteWearTheme { AppScaffold { content() } } }
         compose.waitForIdle()

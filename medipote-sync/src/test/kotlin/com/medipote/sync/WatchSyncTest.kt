@@ -140,4 +140,79 @@ class WatchSyncTest {
         val action = WatchAction("x", WatchAction.SYMPTOM, "2026-11-12T08:00:00", treatmentId = "fatigue", value = 4.0)
         assertEquals(action, WatchSync.decodeAction(WatchSync.encode(action)))
     }
+
+    // ---- 1.18: pill limit, end of day and MDPH rings; consumptions and pain from the wrist ----
+
+    private val followed = WatchSnapshot(
+        generatedAt = at(9).toString(), countsDate = day.toString(), painToday = 4,
+        consumptions = listOf(
+            WatchConsumption("TOBACCO", "🚬", "Cigarettes", today = 3, step = 1, unit = "cigarette"),
+            WatchConsumption("VAPE", "💨", "Vape", today = 20, step = 10, unit = "bouffées"),
+        ),
+        painPlaces = listOf(WatchPainPlace("p_lumbar", "Bas du dos (lombaires)")),
+    )
+
+    @Test
+    fun theWordedRemindersRingWithTheirOwnWords() {
+        val r = WatchReminder(WatchReminder.DAY_END, at(21).toString(), "", "Ta journée 🌆", "Une minute pour ta journée, si tu veux.")
+        val s = followed.copy(reminders = listOf(r))
+        assertTrue(WatchPlanner.relevant(s, r, at(20)))
+        assertEquals("Ta journée 🌆" to "Une minute pour ta journée, si tu veux.", WatchPlanner.message(s, r, at(21)))
+        for (kind in listOf(WatchReminder.PILL_LIMIT, WatchReminder.MDPH)) {
+            val w = WatchReminder(kind, at(22).toString(), "x", "Titre", "Texte")
+            assertTrue(kind, WatchPlanner.relevant(s, w, at(20)))
+            assertEquals(kind, "Titre" to "Texte", WatchPlanner.message(s, w, at(22)))
+        }
+        // Only what is still ahead is scheduled.
+        assertEquals(listOf(r), WatchPlanner.pending(s, at(20)))
+        assertTrue(WatchPlanner.pending(s, at(22)).isEmpty())
+        assertEquals(setOf("PRODUCT", "PILL_LIMIT", "DAY_END", "MDPH"), WatchReminder.WORDED)
+        assertEquals('2', WatchSync.HELLO_REMINDERS_EXTRA)
+    }
+
+    @Test
+    fun aConsumptionNotedOnTheWristShowsAtOnce_andNeverGoesBelowZero() {
+        val a = WatchAction("1", WatchAction.CONSUMPTION, at(10).toString(), treatmentId = "TOBACCO", value = 1.0)
+        val one = WatchPlanner.apply(followed, a)
+        assertEquals(4, one.consumptions.first { it.kind == "TOBACCO" }.today)
+        assertEquals(20, one.consumptions.first { it.kind == "VAPE" }.today)
+        val vape = WatchPlanner.apply(one, WatchAction("2", WatchAction.CONSUMPTION, at(10, 5).toString(), treatmentId = "VAPE", value = 10.0))
+        assertEquals(30, vape.consumptions.first { it.kind == "VAPE" }.today)
+        val low = WatchPlanner.apply(followed, WatchAction("3", WatchAction.CONSUMPTION, at(10).toString(), treatmentId = "TOBACCO", value = -10.0))
+        assertEquals(0, low.consumptions.first { it.kind == "TOBACCO" }.today)
+        assertEquals("3 aujourd'hui", WatchPlanner.consumptionText(followed, followed.consumptions.first(), day))
+    }
+
+    @Test
+    fun theDaysCountsStartAgainAtMidnight() {
+        val tomorrow = day.plusDays(1)
+        assertEquals(0, WatchPlanner.consumedToday(followed, followed.consumptions.first(), tomorrow))
+        assertEquals(null, WatchPlanner.painOn(followed, tomorrow))
+        assertEquals(4, WatchPlanner.painOn(followed, day))
+        val next = WatchPlanner.apply(followed, WatchAction("4", WatchAction.CONSUMPTION, tomorrow.atTime(8, 0).toString(), treatmentId = "VAPE", value = 10.0))
+        assertEquals(tomorrow.toString(), next.countsDate)
+        assertEquals(0, next.consumptions.first { it.kind == "TOBACCO" }.today)
+        assertEquals(10, next.consumptions.first { it.kind == "VAPE" }.today)
+        assertEquals(null, next.painToday)
+    }
+
+    @Test
+    fun aPainNotedOnTheWristRaisesTheDaysStrongest_andKeepsTheHigher() {
+        val six = WatchPlanner.apply(followed, WatchAction("5", WatchAction.PAIN, at(11).toString(), treatmentId = "p_lumbar", value = 6.0))
+        assertEquals(6, six.painToday)
+        assertEquals(6, WatchPlanner.apply(six, WatchAction("6", WatchAction.PAIN, at(12).toString(), treatmentId = "p_lumbar", value = 2.0)).painToday)
+        assertEquals(10, WatchPlanner.apply(six, WatchAction("7", WatchAction.PAIN, at(12).toString(), treatmentId = "p_lumbar", value = 30.0)).painToday)
+        val first = WatchPlanner.apply(WatchSnapshot(generatedAt = at(9).toString()), WatchAction("8", WatchAction.PAIN, at(9).toString(), treatmentId = "p_head", value = 0.0))
+        assertEquals(0, first.painToday)
+    }
+
+    @Test
+    fun anOlderSnapshotWithoutTheNewThingsStillLoads_andTheNewOnesRoundTrip() {
+        val s = WatchSync.decodeSnapshot("""{"generatedAt":"2026-11-12T08:00:00"}""")!!
+        assertTrue(s.consumptions.isEmpty() && s.painPlaces.isEmpty())
+        assertEquals(null, s.painToday)
+        assertEquals(followed, WatchSync.decodeSnapshot(WatchSync.encode(followed)))
+        val action = WatchAction("p", WatchAction.PAIN, at(9).toString(), treatmentId = "p_lumbar", value = 7.0)
+        assertEquals(action, WatchSync.decodeAction(WatchSync.encode(action)))
+    }
 }

@@ -66,6 +66,18 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.51.0 (montre 1.18.0) — la montre sonne la pilule, la fin de journée et le dossier MDPH, et note douleur et consommations
+
+- **La montre sonne d'elle-même** (même loin du téléphone) : la limite de la pilule (« il reste un peu de temps » / « pilule oubliée »), la note de fin de journée et les tâches datées du dossier MDPH. Le téléphone envoie
+  le titre et le texte (`WatchReminder.PILL_LIMIT`, `DAY_END`, `MDPH`, comme la protection périodique) ; la montre les sonne sans rien recalculer. Le téléphone garde sa copie hors de la montre seulement si la montre
+  dit qu'elle sait les sonner (message d'accueil « 2 », `WatchLink.watchRingsExtras`) : une ancienne montre continue de recevoir la copie du téléphone, rien ne se perd.
+- **🩹 Douleur** sur la montre : l'endroit (les derniers utilisés d'abord, puis tête, nuque, bas du dos, haut du dos, bas-ventre, tout le corps), puis l'intensité sur 10. La note entre dans le journal de douleur
+  du téléphone à l'heure du geste, marquée « Depuis la montre » (`WatchAction.PAIN`). L'accueil de la montre montre le plus fort de la journée.
+- **🍃 Consommations** sur la montre : ce que la personne suit (jamais « Autre », qui demande un nom) avec +1 ou −1 (+10 / −10 bouffées pour la vape) et le compteur du jour, sans jugement (`WatchAction.CONSUMPTION`).
+  Un produit non suivi, ou inventé, est ignoré par le téléphone. Les compteurs repartent de zéro à minuit (`WatchSnapshot.countsDate`).
+- Anciennes versions : les nouveaux champs ont des valeurs par défaut des deux côtés (`ignoreUnknownKeys`), une ancienne montre ou un ancien téléphone continuent de se parler.
+- Installer la montre après le téléphone (voir « Construire et installer la montre »). La TicWatch Pro 5 (Wear OS 4) convient.
+
 ### 1.50.0 — un onglet pour suivre mon dossier MDPH
 
 - **Une carte « 🧾 Dossier MDPH »** dans Soins (`soins:mdph`), avec cinq sections : **Avancement**, **À faire**, **Qui voir**, **Suivi**, **Infos**. Rien ne part nulle part : tout reste sur le téléphone.

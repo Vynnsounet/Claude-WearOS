@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## La montre fait plus (1.51, montre 1.18)
+
+La montre sonne maintenant **la limite de la pilule, la fin de journée et les tâches du dossier MDPH** même loin du téléphone, et on peut y noter **une douleur** (endroit, puis intensité sur 10) et **ses consommations**
+(+1, ou +10 bouffées pour la vape). Tout arrive dans les journaux du téléphone, à l'heure du geste.
+
 ## Un onglet pour suivre mon dossier MDPH (1.50)
 
 Dans **Soins**, une carte **🧾 Dossier MDPH** : ce que je demande (RQTH, AAH, carte mobilité inclusion…), où j'en suis (je prépare, envoyé, en examen, décision, recours), les **tâches à faire** (avec ses propres tâches
