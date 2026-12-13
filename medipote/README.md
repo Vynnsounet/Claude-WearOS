@@ -455,6 +455,10 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Pouls : une moyenne par heure (1.56.2)
+
+Le pouls repris de Health Connect est maintenant une moyenne **par heure** (avant : par tranche de 4 h).
+
 ## Lecture automatique et sommeil (1.56)
 
 Après un premier import, MédiPote relit Health Connect **environ toutes les 30 minutes**, si Android autorise la lecture en arrière-plan (sinon, à chaque ouverture). Il reprend aussi le **sommeil** de ta montre
@@ -463,7 +467,7 @@ dans « Sommeil » : une nuit que tu as saisie toi-même n'est jamais remplacée
 ## Les mesures de la montre, depuis Health Connect (1.55)
 
 **Paramètres › Mesures de santé › Depuis la montre** : si l'appli de ta montre (Mobvoi Health, par exemple) partage ses mesures avec **Health Connect**, MédiPote reprend fréquence cardiaque, oxygène, respiration et tension,
-en lecture seule et sans Internet. Il faut d'abord activer ce partage dans l'appli de la montre. La fréquence cardiaque est résumée par blocs de quatre heures.
+en lecture seule et sans Internet. Il faut d'abord activer ce partage dans l'appli de la montre. La fréquence cardiaque est résumée par une moyenne par heure.
 
 ## Respiration et pression depuis la montre (1.54, montre 1.20)
 

@@ -38,6 +38,7 @@ object HealthConnectImport {
     private const val PREFS = "health_connect"
     private const val KEY_LAST = "last_import"
     private const val KEY_STATUS = "status"
+    private const val KEY_HOURLY = "hourly_heart"
     private const val MAX_DAYS = 7L
     private const val MAX_PER_KIND = 200
 
@@ -104,7 +105,9 @@ object HealthConnectImport {
         val allowed = KINDS.filter { HealthPermission.getReadPermission(it) in granted }
         if (allowed.isEmpty()) return "MédiPote n'a pas encore l'autorisation de lire Health Connect."
         val now = Instant.now()
-        val last = prefs(app).getLong(KEY_LAST, 0L)
+        // Once, after the move to hourly heart-rate averages: read the whole week again so it is all hourly.
+        val migrated = prefs(app).getBoolean(KEY_HOURLY, false)
+        val last = if (migrated) prefs(app).getLong(KEY_LAST, 0L) else 0L
         val since = maxOf(now.minus(Duration.ofDays(MAX_DAYS)), if (last > 0) Instant.ofEpochMilli(last).minus(Duration.ofHours(6)) else Instant.EPOCH)
         val zone = ZoneId.systemDefault()
         val readings = ArrayList<HcReading>()
@@ -123,7 +126,7 @@ object HealthConnectImport {
             withNights
         }
         repo.flush()
-        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()) }
+        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_HOURLY, true) }
         val parts = listOfNotNull(
             if (added > 0) "$added mesure${if (added > 1) "s" else ""}" else null,
             if (nights > 0) "$nights nuit${if (nights > 1) "s" else ""} de sommeil" else null,

@@ -99,15 +99,33 @@ class V52Test {
     private fun instant(h: Int, m: Int = 0) = day.atTime(h, m).toInstant(utc)
 
     @Test
-    fun heartRateSamplesBecomeOneReadingPerBlockOfHours() {
+    fun heartRateSamplesBecomeOneReadingPerHour() {
         val samples = listOf(
-            instant(8, 0) to 70L, instant(8, 30) to 80L, instant(9, 59) to 90L, // one block (8 h to 12 h): 80
-            instant(12, 5) to 60L, instant(13, 0) to 64L, // the next: 62
+            instant(8, 0) to 70L, instant(8, 30) to 80L, // 8 h: 75
+            instant(9, 59) to 90L, // 9 h: 90
+            instant(12, 5) to 60L, instant(12, 50) to 64L, // 12 h: 62
             instant(14, 0) to 900L, // not a heart rate
         )
         val blocks = HealthImport.heartRateBlocks(samples, utc)
-        assertEquals(listOf(80.0, 62.0), blocks.map { it.value })
-        assertEquals(2, blocks.map { it.id }.distinct().size)
+        assertEquals(listOf(75.0, 90.0, 62.0), blocks.map { it.value })
+        assertEquals(3, blocks.map { it.id }.distinct().size)
+    }
+
+    @Test
+    fun hourlyAveragesReplaceTheFourHourOnesOfEarlierVersions() {
+        val old = Measurement("hc-hr-123", MeasureType.HEART_RATE, day.atTime(10, 0), 80.0, notes = HealthImport.NOTE)
+        val before = Measurement("hc-hr-100", MeasureType.HEART_RATE, day.minusDays(3).atTime(10, 0), 70.0, notes = HealthImport.NOTE)
+        val mine = Measurement("mine", MeasureType.HEART_RATE, day.atTime(9, 30), 66.0)
+        val state = AppState(measurements = listOf(old, before, mine))
+        val hourly = HealthImport.heartRateBlocks(listOf(instant(9, 10) to 70L, instant(10, 10) to 82L, instant(11, 5) to 78L), utc)
+        val (merged, added) = HealthImport.merge(state, hourly, utc)
+        assertEquals(3, added)
+        val ids = merged.measurements.map { it.id }
+        assertTrue("hc-hr-123" !in ids) // replaced, within the period read again
+        assertTrue("hc-hr-100" in ids) // older than what was read: kept
+        assertTrue("mine" in ids) // typed by hand: never touched
+        // Reading the same hour again changes nothing.
+        assertEquals(0, HealthImport.merge(merged, hourly, utc).second)
     }
 
     @Test

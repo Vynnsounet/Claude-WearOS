@@ -66,6 +66,11 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.56.2 — fréquence cardiaque : une moyenne par heure
+
+- le pouls importé de Health Connect est résumé **par heure** (au lieu de 4 h) ; au premier import après la mise à jour, la semaine est relue en entier
+  et les moyennes de 4 h des versions 1.55 et 1.56 sont remplacées sur la période relue ; les mesures saisies à la main ne sont jamais touchées.
+
 ### 1.56.1 — Health Connect : dire pourquoi le sommeil manque
 
 - le message sous « Importer depuis Health Connect » précise maintenant pour le sommeil : autorisation manquante, aucune nuit trouvée sur 7 jours,

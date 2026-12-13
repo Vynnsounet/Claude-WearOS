@@ -31,9 +31,11 @@ data class HcSleep(
 /** Turns what the watch's health app shared with Health Connect into measurements. Pure: no Android here. */
 object HealthImport {
     const val NOTE = "Health Connect"
-    const val HEART_BLOCK_HOURS = 4L
+    /** Heart rate samples arrive by the thousand: kept as the average of each hour. */
+    const val HEART_BLOCK_HOURS = 1L
 
-    /** Heart rate samples arrive by the thousand: kept as the average of each block of a few hours. */
+    /** Versions 1.55 and 1.56 averaged by blocks of 4 hours (ids "hc-hr-…"); they are replaced by the hourly ones. */
+    private const val OLD_HEART_PREFIX = "hc-hr-"
     fun heartRateBlocks(samples: List<Pair<Instant, Long>>, zone: ZoneId): List<HcReading> {
         val block = HEART_BLOCK_HOURS * 3600
         return samples
@@ -42,7 +44,7 @@ object HealthImport {
             .map { (key, group) ->
                 val last = group.maxOf { it.first }
                 HcReading(
-                    MeasureType.HEART_RATE, "hc-hr-$key", last,
+                    MeasureType.HEART_RATE, "hc-hr1-$key", last,
                     Math.round(group.map { it.second }.average()).toDouble(),
                 )
             }
@@ -51,10 +53,16 @@ object HealthImport {
 
     /** Adds the readings that are new, switches their measure on in the app, and returns how many were added. */
     fun merge(state: AppState, readings: List<HcReading>, zone: ZoneId): Pair<AppState, Int> {
-        val known = state.measurements.map { it.id }.toHashSet()
+        // Hourly averages replace the 4-hour ones of earlier versions, over the period they cover.
+        val hearts = readings.filter { it.type == MeasureType.HEART_RATE && it.id.startsWith("hc-hr1-") }
+        val from = hearts.minOfOrNull { LocalDateTime.ofInstant(it.at, zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS) }
+        val cleaned = if (from == null) state else state.copy(
+            measurements = state.measurements.filterNot { it.id.startsWith(OLD_HEART_PREFIX) && !it.at.isBefore(from) },
+        )
+        val known = cleaned.measurements.map { it.id }.toHashSet()
         val fresh = readings.filter { it.id !in known && valid(it) }.distinctBy { it.id }
-        if (fresh.isEmpty()) return state to 0
-        var result = state
+        if (fresh.isEmpty()) return cleaned to 0
+        var result = cleaned
         for (r in fresh) {
             val at = LocalDateTime.ofInstant(r.at, zone)
             val scale = Math.pow(10.0, r.type.decimals.toDouble())
