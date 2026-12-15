@@ -38,7 +38,7 @@ object HealthConnectImport {
     private const val PREFS = "health_connect"
     private const val KEY_LAST = "last_import"
     private const val KEY_STATUS = "status"
-    private const val KEY_HOURLY = "hourly_heart"
+    private const val KEY_STAGES = "sleep_stages_v1"
     private const val MAX_DAYS = 7L
     private const val MAX_PER_KIND = 200
 
@@ -105,8 +105,8 @@ object HealthConnectImport {
         val allowed = KINDS.filter { HealthPermission.getReadPermission(it) in granted }
         if (allowed.isEmpty()) return "MédiPote n'a pas encore l'autorisation de lire Health Connect."
         val now = Instant.now()
-        // Once, after the move to hourly heart-rate averages: read the whole week again so it is all hourly.
-        val migrated = prefs(app).getBoolean(KEY_HOURLY, false)
+        // Once per change of what is read (hourly heart rate, sleep phases): read the whole week again.
+        val migrated = prefs(app).getBoolean(KEY_STAGES, false)
         val last = if (migrated) prefs(app).getLong(KEY_LAST, 0L) else 0L
         val since = maxOf(now.minus(Duration.ofDays(MAX_DAYS)), if (last > 0) Instant.ofEpochMilli(last).minus(Duration.ofHours(6)) else Instant.EPOCH)
         val zone = ZoneId.systemDefault()
@@ -126,7 +126,7 @@ object HealthConnectImport {
             withNights
         }
         repo.flush()
-        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_HOURLY, true) }
+        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_STAGES, true) }
         val parts = listOfNotNull(
             if (added > 0) "$added mesure${if (added > 1) "s" else ""}" else null,
             if (nights > 0) "$nights nuit${if (nights > 1) "s" else ""} de sommeil" else null,
@@ -145,7 +145,14 @@ object HealthConnectImport {
             else -> " ${sessions.size} session${if (sessions.size > 1) "s" else ""} de sommeil trouvée${if (sessions.size > 1) "s" else ""}, " +
                 "mais déjà notée${if (sessions.size > 1) "s" else ""} dans MédiPote ou trop courte${if (sessions.size > 1) "s" else ""} (moins de 3 h)."
         }
-        return main + sleepNote
+        // Whether the watch gave the phases (light, deep, REM) at all.
+        val phases = repo.state.value.sleep.count { it.staged }
+        val phaseNote = when {
+            SleepSessionRecord::class !in allowed || sessions.isEmpty() -> ""
+            phases > 0 -> " Phases du sommeil (léger, profond, paradoxal) disponibles pour $phases nuit${if (phases > 1) "s" else ""}."
+            else -> " La montre n'a pas partagé les phases du sommeil (léger, profond, paradoxal) : seules les heures de coucher et de réveil sont reprises."
+        }
+        return main + sleepNote + phaseNote
     }
 
     private suspend fun readSleep(client: HealthConnectClient, since: Instant, until: Instant): List<HcSleep> {
@@ -163,6 +170,14 @@ object HealthConnectImport {
             HcSleep(
                 id = "hc-sleep-${r.metadata.id}", start = r.startTime, end = r.endTime,
                 firstAsleep = r.stages.filter { it.stage in asleep }.minOfOrNull { it.startTime },
+                stages = r.stages.mapNotNull { st ->
+                    when (st.stage) {
+                        SleepSessionRecord.STAGE_TYPE_LIGHT -> com.medipote.app.data.SleepStageType.LIGHT
+                        SleepSessionRecord.STAGE_TYPE_DEEP -> com.medipote.app.data.SleepStageType.DEEP
+                        SleepSessionRecord.STAGE_TYPE_REM -> com.medipote.app.data.SleepStageType.REM
+                        else -> null
+                    }?.let { com.medipote.app.domain.HcStage(it, st.startTime, st.endTime) }
+                },
                 awake = r.stages.filter { it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE || it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED }.map { it.startTime to it.endTime },
             )
         }

@@ -28,8 +28,8 @@ android {
         applicationId = "com.medipote.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 80
-        versionName = "1.56.2"
+        versionCode = 81
+        versionName = "1.57.0"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 

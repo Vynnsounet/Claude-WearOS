@@ -66,6 +66,14 @@ L'optimiseur de R8 reste désactivé (`-dontoptimize`) : APK de 3,8 Mo au lieu d
 le dex livré peut être reconverti et exécuté hors appareil pour vérification (voir plus bas),
 ce que l'optimiseur empêche. Il pourra être réactivé après des essais sur téléphone.
 
+### 1.57.0 — les phases du sommeil (léger, profond, paradoxal)
+
+- les phases de sommeil mesurées par la montre sont reprises de Health Connect : barre « Phases du sommeil » avec le temps passé en sommeil léger, profond et paradoxal,
+  sous la dernière nuit et dans l'écran d'une nuit ;
+- `SleepNight.stages` (liste vide par défaut : les anciennes sauvegardes se chargent comme avant) ; les nuits importées par 1.56 reçoivent leurs phases à la relecture de la semaine ;
+  une nuit saisie à la main n'est jamais modifiée, et modifier les heures d'une nuit importée retire ses phases (elles ne correspondent plus) ;
+- le message d'import dit si la montre a partagé les phases ou non ; non testé sur appareil : dépend de ce que Mobvoi écrit dans Health Connect.
+
 ### 1.56.2 — fréquence cardiaque : une moyenne par heure
 
 - le pouls importé de Health Connect est résumé **par heure** (au lieu de 4 h) ; au premier import après la mise à jour, la semaine est relue en entier

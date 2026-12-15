@@ -26,7 +26,11 @@ data class HcSleep(
     val firstAsleep: Instant? = null,
     /** Awake periods (start, end) inside the session, when the watch gives stages. */
     val awake: List<Pair<Instant, Instant>> = emptyList(),
+    /** Light, deep and REM phases, when the watch gives them. */
+    val stages: List<HcStage> = emptyList(),
 )
+
+data class HcStage(val type: com.medipote.app.data.SleepStageType, val start: Instant, val end: Instant)
 
 /** Turns what the watch's health app shared with Health Connect into measurements. Pure: no Android here. */
 object HealthImport {
@@ -89,14 +93,32 @@ object HealthImport {
      */
     fun mergeSleep(state: AppState, sessions: List<HcSleep>, zone: ZoneId): Pair<AppState, Int> {
         val known = state.sleep.map { it.date }.toHashSet()
+        // A night imported by an earlier version has no phases yet: add them, and nothing else (never a night typed by hand).
+        val stagesByDate = sessions
+            .filter { java.time.Duration.between(it.start, it.end).toMinutes() >= MIN_NIGHT_MINUTES && it.stages.isNotEmpty() }
+            .groupBy { LocalDateTime.ofInstant(it.end, zone).toLocalDate() }
+            .mapValues { (_, group) -> group.maxBy { java.time.Duration.between(it.start, it.end) } }
+        val enriched = state.sleep.map { n ->
+            val s = stagesByDate[n.date]
+            if (s != null && n.notes == NOTE && n.stages.isEmpty()) n.copy(stages = stagesOf(s, n.bedtime, n.wakeTime, zone)) else n
+        }
+        val base = if (enriched == state.sleep) state else state.copy(sleep = enriched)
         val nights = sessions
             .filter { java.time.Duration.between(it.start, it.end).toMinutes() >= MIN_NIGHT_MINUTES }
             .groupBy { LocalDateTime.ofInstant(it.end, zone).toLocalDate() }
             .filterKeys { it !in known }
             .map { (date, group) -> night(date, group.maxBy { java.time.Duration.between(it.start, it.end) }, zone) }
-        if (nights.isEmpty()) return state to 0
-        return state.copy(sleep = (state.sleep + nights).sortedByDescending { it.date }) to nights.size
+        if (nights.isEmpty()) return base to 0
+        return base.copy(sleep = (base.sleep + nights).sortedByDescending { it.date }) to nights.size
     }
+
+    /** The phases of a session, cut to the night, in order. */
+    private fun stagesOf(s: HcSleep, bedtime: LocalDateTime, wake: LocalDateTime, zone: ZoneId): List<com.medipote.app.data.SleepStage> =
+        s.stages
+            .map { com.medipote.app.data.SleepStage(it.type, LocalDateTime.ofInstant(it.start, zone), LocalDateTime.ofInstant(it.end, zone)) }
+            .map { it.copy(start = maxOf(it.start, bedtime), end = minOf(it.end, wake)) }
+            .filter { it.end.isAfter(it.start) }
+            .sortedBy { it.start }
 
     private fun night(date: java.time.LocalDate, s: HcSleep, zone: ZoneId): com.medipote.app.data.SleepNight {
         val bedtime = LocalDateTime.ofInstant(s.start, zone)
@@ -107,7 +129,7 @@ object HealthImport {
             .map { (from, to) -> com.medipote.app.data.Awakening(LocalDateTime.ofInstant(from, zone), java.time.Duration.between(from, to).toMinutes().toInt()) }
             .filter { it.minutes >= MIN_AWAKENING_MINUTES }
             .take(MAX_AWAKENINGS)
-        return com.medipote.app.data.SleepNight(date = date, bedtime = bedtime, latencyMinutes = latency, wakeTime = wake, awakenings = awakenings, notes = NOTE)
+        return com.medipote.app.data.SleepNight(date = date, bedtime = bedtime, latencyMinutes = latency, wakeTime = wake, awakenings = awakenings, notes = NOTE, stages = stagesOf(s, bedtime, wake, zone))
     }
 
     private fun valid(r: HcReading): Boolean {

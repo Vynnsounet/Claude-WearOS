@@ -455,6 +455,11 @@ Rien n'a été retiré : tout est regroupé. Cinq onglets : **Accueil · Soins �
 - **Moi** : le compagnon (boutique, badges), le profil, les réglages et la sauvegarde.
 - Une **couleur par sujet** et un onglet qui **se rouvre là où tu étais**.
 
+## Les phases du sommeil (1.57)
+
+Si ta montre partage les **phases du sommeil** avec Health Connect, MédiPote affiche une barre « Phases du sommeil » (léger, profond, paradoxal) avec le temps dans chaque phase, sous ta dernière nuit.
+Les nuits que tu notes toi-même n'ont pas de phases : elles viennent seulement de la montre.
+
 ## Pouls : une moyenne par heure (1.56.2)
 
 Le pouls repris de Health Connect est maintenant une moyenne **par heure** (avant : par tranche de 4 h).

@@ -188,6 +188,46 @@ fun NightTimeline(night: SleepNight, modifier: Modifier = Modifier, height: Int 
     }
 }
 
+/** Light, deep and REM sleep over the night, with the time in each, when a watch gave the phases. */
+@Composable
+fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
+    if (!night.staged) return
+    val deep = MaterialTheme.colorScheme.primary
+    val light = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val rem = MaterialTheme.colorScheme.tertiary
+    fun colorOf(t: com.medipote.app.data.SleepStageType) = when (t) {
+        com.medipote.app.data.SleepStageType.LIGHT -> light
+        com.medipote.app.data.SleepStageType.DEEP -> deep
+        com.medipote.app.data.SleepStageType.REM -> rem
+    }
+    val total = night.inBedMinutes.coerceAtLeast(1)
+    val summary = com.medipote.app.data.SleepStageType.entries.joinToString(", ") { "${it.label} ${Sleep.format(night.stageMinutes(it))}" }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Phases du sommeil", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .semantics { contentDescription = "Phases du sommeil : $summary" },
+        ) {
+            night.stages.forEach { st ->
+                val from = java.time.Duration.between(night.bedtime, st.start).toMinutes().toFloat() / total
+                drawRect(colorOf(st.type), Offset(size.width * from, 0f), Size((size.width * st.minutes / total).coerceAtLeast(1f), size.height))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.medipote.app.data.SleepStageType.entries.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(10.dp)) { drawRect(colorOf(t)) }
+                    Spacer(Modifier.width(6.dp))
+                    Text("${t.label} ${Sleep.format(night.stageMinutes(t))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun TimelineLegend() {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -307,6 +347,7 @@ fun SleepScreen(
                     feelings(lastNight)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     NightTimeline(lastNight)
                     TimelineLegend()
+                    SleepStagesBar(lastNight)
                 }
             }
         }
@@ -676,6 +717,8 @@ fun SleepEditorScreen(
         wakeTime = wake,
         awakenings = if (blank) emptyList() else awakenings.map { Awakening(Sleep.inNight(wake, it.minuteOfDay), it.minutes, it.reason) },
         noSleep = blank,
+        // The phases belong to the times measured: kept while the times are not changed.
+        stages = if (existing != null && !blank && existing.bedtime == bed && existing.wakeTime == wake) existing.stages else emptyList(),
         quality = quality,
         rested = rested,
         pleasant = pleasant,
@@ -740,6 +783,7 @@ fun SleepEditorScreen(
                         Sleep.longNotice(night)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         NightTimeline(night)
                         TimelineLegend()
+                        SleepStagesBar(night)
                     } else {
                         problems.forEach {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

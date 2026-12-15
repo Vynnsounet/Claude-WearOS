@@ -5,6 +5,8 @@ import com.medipote.app.data.MeasureType
 import com.medipote.app.data.Measurement
 import com.medipote.app.domain.HcReading
 import com.medipote.app.domain.HcSleep
+import com.medipote.app.domain.HcStage
+import com.medipote.app.data.SleepStageType
 import com.medipote.app.data.SleepNight
 import com.medipote.app.domain.HealthImport
 import com.medipote.app.domain.Level
@@ -201,5 +203,52 @@ class V52Test {
         val (s, n) = HealthImport.mergeSleep(AppState(), listOf(short, long), utc)
         assertEquals(1, n)
         assertEquals(day.minusDays(1).atTime(23, 0), s.sleep.single().bedtime)
+    }
+
+    private fun stage(type: SleepStageType, from: Instant, to: Instant) = HcStage(type, from, to)
+
+    @Test
+    fun thePhasesOfTheNightComeWithIt_andAreCutToTheNight() {
+        val bed = day.minusDays(1).atTime(23, 0).toInstant(utc)
+        val wake = day.atTime(7, 0).toInstant(utc)
+        val session = HcSleep(
+            "s", bed, wake,
+            stages = listOf(
+                stage(SleepStageType.DEEP, day.minusDays(1).atTime(23, 30).toInstant(utc), day.atTime(0, 30).toInstant(utc)), // 60 min
+                stage(SleepStageType.LIGHT, day.atTime(0, 30).toInstant(utc), day.atTime(2, 30).toInstant(utc)), // 120
+                stage(SleepStageType.REM, day.atTime(2, 30).toInstant(utc), day.atTime(3, 30).toInstant(utc)), // 60
+                stage(SleepStageType.LIGHT, day.atTime(6, 30).toInstant(utc), day.atTime(7, 30).toInstant(utc)), // cut to 30
+            ),
+        )
+        val night = HealthImport.mergeSleep(AppState(), listOf(session), utc).first.sleep.single()
+        assertTrue(night.staged)
+        assertEquals(60, night.stageMinutes(SleepStageType.DEEP))
+        assertEquals(150, night.stageMinutes(SleepStageType.LIGHT))
+        assertEquals(60, night.stageMinutes(SleepStageType.REM))
+        assertEquals(day.atTime(7, 0), night.stages.maxOf { it.end })
+    }
+
+    @Test
+    fun aNightImportedBeforeGetsItsPhases_butANightTypedByHandNever() {
+        val bed = day.minusDays(1).atTime(23, 0)
+        val wake = day.atTime(7, 0)
+        val imported = SleepNight(date = day, bedtime = bed, wakeTime = wake, notes = HealthImport.NOTE)
+        val typed = SleepNight(date = day.minusDays(1), bedtime = bed.minusDays(1), wakeTime = wake.minusDays(1), notes = "mes notes")
+        val withStages = { b: java.time.LocalDateTime, w: java.time.LocalDateTime ->
+            HcSleep("x", b.toInstant(utc), w.toInstant(utc), stages = listOf(stage(SleepStageType.DEEP, b.plusHours(1).toInstant(utc), b.plusHours(2).toInstant(utc))))
+        }
+        val state = AppState(sleep = listOf(imported, typed))
+        val (s, added) = HealthImport.mergeSleep(state, listOf(withStages(bed, wake), withStages(bed.minusDays(1), wake.minusDays(1))), utc)
+        assertEquals(0, added)
+        assertTrue(s.sleep.first { it.date == day }.staged)
+        assertEquals(typed, s.sleep.first { it.date == day.minusDays(1) })
+    }
+
+    @Test
+    fun oldSavesWithoutPhasesStillLoad() {
+        val night = SleepNight(date = day, bedtime = day.atTime(0, 0), wakeTime = day.atTime(7, 0))
+        assertTrue(night.stages.isEmpty())
+        assertEquals(0, night.stageMinutes(SleepStageType.REM))
+        assertTrue(!night.staged)
     }
 }

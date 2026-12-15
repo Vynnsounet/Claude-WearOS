@@ -272,6 +272,22 @@ data class Awakening(
     val reason: String = "",
 )
 
+/** The phases of sleep a watch can tell apart (the wake-ups are the night's [Awakening]s). */
+@Serializable
+enum class SleepStageType(val label: String) {
+    LIGHT("Léger"), DEEP("Profond"), REM("Paradoxal"),
+}
+
+/** One phase of the night, as measured by a watch. */
+@Serializable
+data class SleepStage(
+    val type: SleepStageType,
+    @Serializable(with = LocalDateTimeSerializer::class) val start: LocalDateTime,
+    @Serializable(with = LocalDateTimeSerializer::class) val end: LocalDateTime,
+) {
+    val minutes: Int get() = java.time.Duration.between(start, end).toMinutes().toInt().coerceAtLeast(0)
+}
+
 /** One night, identified by the date of the morning it ends on. */
 @Serializable
 data class SleepNight(
@@ -293,7 +309,13 @@ data class SleepNight(
     val notes: String = "",
     /** « Nuit blanche »: no sleep at all. Can be edited later if sleep finally came in the morning. */
     val noSleep: Boolean = false,
+    /** Light, deep and REM sleep, when a watch gave them (imported from Health Connect); empty for a night noted by hand. */
+    val stages: List<SleepStage> = emptyList(),
 ) {
+    fun stageMinutes(type: SleepStageType): Int = stages.filter { it.type == type }.sumOf { it.minutes }
+
+    val staged: Boolean get() = stages.isNotEmpty() && !noSleep
+
     val inBedMinutes: Int get() = java.time.Duration.between(bedtime, wakeTime).toMinutes().toInt().coerceAtLeast(0)
     val awakeMinutes: Int get() = awakenings.sumOf { it.minutes }
     val asleepMinutes: Int get() = if (noSleep) 0 else (inBedMinutes - latencyMinutes - awakeMinutes).coerceAtLeast(0)
