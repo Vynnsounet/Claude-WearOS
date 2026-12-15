@@ -51,17 +51,29 @@ object PhaseText {
 
         val keywords = KEYWORDS.flatMap { (type, regex) -> regex.findAll(t).map { Keyword(type, it.range.first, it.range.last + 1) }.toList() }
             .sortedBy { it.start }
-        val used = HashSet<Duration>()
-        val result = LinkedHashMap<SleepStageType, Int>()
-        for (k in keywords) {
-            if (k.type in result) continue
-            // The nearest duration: after the word (« Sommeil profond 1 h 20 »), or just before it (« 1 h 20 profond »).
-            val best = durations.filter { it !in used }.minByOrNull { d ->
-                if (d.start >= k.end) d.start - k.end else (k.start - d.end).coerceAtLeast(0) + 25
-            } ?: continue
-            used += best
-            result[k.type] = best.minutes
+        // Two layouts: the value after its label (« Sommeil profond 1 h 20 »), or before it (« 1 h 20 profond »).
+        // The one that places more phases wins, then the one with the shortest distances; the label first on a tie.
+        fun assign(valueFirst: Boolean): Pair<Map<SleepStageType, Int>, Int> {
+            val used = HashSet<Duration>()
+            val result = LinkedHashMap<SleepStageType, Int>()
+            var distance = 0
+            for (k in keywords) {
+                if (k.type in result) continue
+                val candidates = durations.filter { it !in used && (if (valueFirst) it.end <= k.start else it.start >= k.end) }
+                val best = candidates.minByOrNull { if (valueFirst) k.start - it.end else it.start - k.end } ?: continue
+                used += best
+                distance += if (valueFirst) k.start - best.end else best.start - k.end
+                result[k.type] = best.minutes
+            }
+            return result to distance
         }
-        return result
+        val labelFirst = assign(valueFirst = false)
+        val valueFirst = assign(valueFirst = true)
+        val best = when {
+            valueFirst.first.size > labelFirst.first.size -> valueFirst
+            valueFirst.first.size == labelFirst.first.size && valueFirst.second < labelFirst.second -> valueFirst
+            else -> labelFirst
+        }
+        return best.first
     }
 }
