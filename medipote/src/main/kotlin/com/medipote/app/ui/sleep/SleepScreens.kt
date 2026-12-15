@@ -960,13 +960,16 @@ private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType,
         reading = true
         message = null
         scope.launch {
-            val text = runCatching { PhaseScan.read(context, uri) }.getOrNull()
+            val result = runCatching { PhaseScan.read(context, uri) }
             reading = false
+            val text = result.getOrNull()
             val found = text?.let(com.medipote.app.domain.PhaseText::parse).orEmpty()
             if (text == null) {
-                message = "Impossible de lire cette image. Tu peux saisir les durées à la main."
+                val why = result.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(90)}" }.orEmpty()
+                message = "Impossible de lire cette image ($why). Vérifie que le téléphone est connecté à Internet pour le premier essai, ou saisis les durées à la main."
             } else if (found.isEmpty()) {
-                message = "Aucune phase reconnue sur cette image. Tu peux saisir les durées à la main."
+                // The text the phone read, to see what is wrong: a screenshot of the zone is enough to improve the reading.
+                message = "Aucune phase reconnue. Texte lu sur l'image : « ${text.replace('\n', ' ').take(160).ifBlank { "rien" }} ». Tu peux saisir les durées à la main."
             } else {
                 found.forEach { (t, m) -> minutes[t] = m }
                 message = "Lu sur l'image : " + found.entries.joinToString(", ") { "${it.key.label.lowercase()} ${Sleep.format(it.value)}" } + ". Vérifie les durées avant d'enregistrer."

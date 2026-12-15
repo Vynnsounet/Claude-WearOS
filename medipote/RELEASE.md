@@ -983,3 +983,16 @@ Tes données restent sur ton téléphone : pas de compte, pas de publicité, rie
 envoyé sur Internet.
 
 MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un pharmacien.
+
+### 1.58.0 — noter les phases du sommeil à la main ou depuis une capture
+
+- dans le formulaire d'une nuit : durées de sommeil léger, profond et paradoxal (`SleepNight.phaseTotals`), barre proportionnelle dans l'écran de la nuit ;
+- bouton « Lire une capture d'écran » : lecture du texte de l'image sur le téléphone (ML Kit via Google Play services, version non intégrée : APK de 6,7 Mo au lieu de 49 Mo),
+  puis analyse tolérante par `PhaseText.parse` ; les durées lues sont à vérifier avant d'enregistrer.
+
+### 1.58.1 — lecture de capture : modèle de lecture et messages d'erreur utiles
+
+- avant la lecture, demande à Google Play services de télécharger son modèle (`ModuleInstall`), et le déclare à l'installation
+  (`com.google.mlkit.vision.DEPENDENCIES` = `ocr`) ; l'appli n'a toujours pas la permission Internet, c'est Play services qui télécharge ;
+- en cas d'échec le message donne la cause ; si aucune phase n'est reconnue, il affiche le texte lu sur l'image, pour pouvoir ajuster l'analyse ;
+- non testé sur appareil.

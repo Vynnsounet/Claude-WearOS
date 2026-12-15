@@ -95,6 +95,9 @@
             </intent-filter>
         </service>
 
+        <!-- Asks Google Play services to fetch the text-reading model (for the sleep phases screenshot) when the app is installed. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
+
         <service
             android:name=".wear.BtLinkService"
             android:exported="false"

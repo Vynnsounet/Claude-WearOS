@@ -890,3 +890,9 @@ référence officielle est la
 [base de données publique des médicaments](https://base-donnees-publique.medicaments.gouv.fr).
 Le suivi du cycle repose sur la méthode du calendrier et n'est pas une méthode
 de contraception.
+
+## Les phases du sommeil à la main ou par capture (1.58)
+
+Dans une nuit, trois champs (léger, profond, paradoxal) en heures/minutes. « Lire une capture d'écran » lit une image de l'appli de la montre et remplit les champs ;
+à vérifier avant d'enregistrer. Le premier essai demande à Google Play services de télécharger son modèle de lecture (connexion nécessaire une fois). En 1.58.1, les messages d'erreur disent pourquoi
+et montrent le texte lu quand rien n'est reconnu.
