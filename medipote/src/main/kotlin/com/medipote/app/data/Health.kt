@@ -288,6 +288,10 @@ data class SleepStage(
     val minutes: Int get() = java.time.Duration.between(start, end).toMinutes().toInt().coerceAtLeast(0)
 }
 
+/** Time spent in a phase, noted by hand or read from a screenshot (no hours of the day, only the total). */
+@Serializable
+data class SleepPhaseTotal(val type: SleepStageType, val minutes: Int)
+
 /** One night, identified by the date of the morning it ends on. */
 @Serializable
 data class SleepNight(
@@ -311,10 +315,19 @@ data class SleepNight(
     val noSleep: Boolean = false,
     /** Light, deep and REM sleep, when a watch gave them (imported from Health Connect); empty for a night noted by hand. */
     val stages: List<SleepStage> = emptyList(),
+    /** Time per phase typed by hand or read from a screenshot, when there is no timed [stages] list. */
+    val phaseTotals: List<SleepPhaseTotal> = emptyList(),
 ) {
     fun stageMinutes(type: SleepStageType): Int = stages.filter { it.type == type }.sumOf { it.minutes }
 
     val staged: Boolean get() = stages.isNotEmpty() && !noSleep
+
+    /** Minutes in a phase, from the timed phases of a watch or from the totals noted by hand. */
+    fun phaseMinutes(type: SleepStageType): Int =
+        if (stages.isNotEmpty()) stageMinutes(type) else phaseTotals.filter { it.type == type }.sumOf { it.minutes }
+
+    /** Some phases are known, whichever way they came. */
+    val phased: Boolean get() = !noSleep && (stages.isNotEmpty() || phaseTotals.any { it.minutes > 0 })
 
     val inBedMinutes: Int get() = java.time.Duration.between(bedtime, wakeTime).toMinutes().toInt().coerceAtLeast(0)
     val awakeMinutes: Int get() = awakenings.sumOf { it.minutes }

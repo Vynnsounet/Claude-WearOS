@@ -6,7 +6,9 @@ import com.medipote.app.data.Measurement
 import com.medipote.app.domain.HcReading
 import com.medipote.app.domain.HcSleep
 import com.medipote.app.domain.HcStage
+import com.medipote.app.data.SleepPhaseTotal
 import com.medipote.app.data.SleepStageType
+import com.medipote.app.domain.PhaseText
 import com.medipote.app.data.SleepNight
 import com.medipote.app.domain.HealthImport
 import com.medipote.app.domain.Level
@@ -250,5 +252,46 @@ class V52Test {
         assertTrue(night.stages.isEmpty())
         assertEquals(0, night.stageMinutes(SleepStageType.REM))
         assertTrue(!night.staged)
+    }
+
+    @Test
+    fun theTimeInEachPhaseIsReadFromTheTextOfAScreenshot() {
+        val text = "Sommeil profond\n1 h 20 min\nSommeil léger\n3 h 10 min\nREM\n1 h 35 min\nÉveillé\n20 min"
+        assertEquals(
+            mapOf(SleepStageType.DEEP to 80, SleepStageType.LIGHT to 190, SleepStageType.REM to 95),
+            PhaseText.parse(text),
+        )
+        // On one line, other spellings.
+        assertEquals(
+            mapOf(SleepStageType.DEEP to 80, SleepStageType.LIGHT to 190, SleepStageType.REM to 95),
+            PhaseText.parse("Deep 1h20  Light 3h10  REM 1:35"),
+        )
+        // The value before its label.
+        val before = PhaseText.parse("1 h 20 min Profond\n3 h 10 min Léger\n1 h 35 min Paradoxal")
+        assertEquals(80, before[SleepStageType.DEEP])
+        assertEquals(190, before[SleepStageType.LIGHT])
+        assertEquals(95, before[SleepStageType.REM])
+        // Hours alone, minutes alone.
+        assertEquals(mapOf(SleepStageType.DEEP to 120, SleepStageType.REM to 45), PhaseText.parse("Sommeil profond 2 h\nSommeil paradoxal 45 min"))
+        // Nothing to find.
+        assertTrue(PhaseText.parse("Bonne nuit 😴 score 82").isEmpty())
+        assertTrue(PhaseText.parse("").isEmpty())
+    }
+
+    @Test
+    fun phasesNotedByHandCountLikeThoseOfAWatch() {
+        val night = SleepNight(
+            date = day, bedtime = day.minusDays(1).atTime(23, 0), wakeTime = day.atTime(7, 0),
+            phaseTotals = listOf(SleepPhaseTotal(SleepStageType.DEEP, 80), SleepPhaseTotal(SleepStageType.LIGHT, 190), SleepPhaseTotal(SleepStageType.REM, 95)),
+        )
+        assertTrue(night.phased)
+        assertTrue(!night.staged) // no timed phases: no hour-by-hour bar
+        assertEquals(190, night.phaseMinutes(SleepStageType.LIGHT))
+        // A night without sleep has no phases, whatever was typed.
+        assertTrue(!night.copy(noSleep = true).phased)
+        // Round trip through the save file.
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val back = json.decodeFromString(SleepNight.serializer(), json.encodeToString(SleepNight.serializer(), night))
+        assertEquals(night, back)
     }
 }

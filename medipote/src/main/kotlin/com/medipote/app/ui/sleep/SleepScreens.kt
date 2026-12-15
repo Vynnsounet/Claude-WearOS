@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -191,7 +195,7 @@ fun NightTimeline(night: SleepNight, modifier: Modifier = Modifier, height: Int 
 /** Light, deep and REM sleep over the night, with the time in each, when a watch gave the phases. */
 @Composable
 fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
-    if (!night.staged) return
+    if (!night.phased) return
     val deep = MaterialTheme.colorScheme.primary
     val light = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     val rem = MaterialTheme.colorScheme.tertiary
@@ -201,7 +205,10 @@ fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
         com.medipote.app.data.SleepStageType.REM -> rem
     }
     val total = night.inBedMinutes.coerceAtLeast(1)
-    val summary = com.medipote.app.data.SleepStageType.entries.joinToString(", ") { "${it.label} ${Sleep.format(night.stageMinutes(it))}" }
+    val summary = com.medipote.app.data.SleepStageType.entries.joinToString(", ") { "${it.label} ${Sleep.format(night.phaseMinutes(it))}" }
+    // Totals only (noted by hand): the bar shows the shares, not the hours.
+    val shares = com.medipote.app.data.SleepStageType.entries.map { it to night.phaseMinutes(it) }
+    val sum = shares.sumOf { it.second }.coerceAtLeast(1)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Phases du sommeil", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Canvas(
@@ -211,9 +218,18 @@ fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(7.dp))
                 .semantics { contentDescription = "Phases du sommeil : $summary" },
         ) {
-            night.stages.forEach { st ->
-                val from = java.time.Duration.between(night.bedtime, st.start).toMinutes().toFloat() / total
-                drawRect(colorOf(st.type), Offset(size.width * from, 0f), Size((size.width * st.minutes / total).coerceAtLeast(1f), size.height))
+            if (night.stages.isNotEmpty()) {
+                night.stages.forEach { st ->
+                    val from = java.time.Duration.between(night.bedtime, st.start).toMinutes().toFloat() / total
+                    drawRect(colorOf(st.type), Offset(size.width * from, 0f), Size((size.width * st.minutes / total).coerceAtLeast(1f), size.height))
+                }
+            } else {
+                var x = 0f
+                listOf(com.medipote.app.data.SleepStageType.DEEP, com.medipote.app.data.SleepStageType.LIGHT, com.medipote.app.data.SleepStageType.REM).forEach { t ->
+                    val w = size.width * night.phaseMinutes(t) / sum
+                    drawRect(colorOf(t), Offset(x, 0f), Size(w, size.height))
+                    x += w
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +237,7 @@ fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Canvas(Modifier.size(10.dp)) { drawRect(colorOf(t)) }
                     Spacer(Modifier.width(6.dp))
-                    Text("${t.label} ${Sleep.format(night.stageMinutes(t))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${t.label} ${Sleep.format(night.phaseMinutes(t))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -705,11 +721,20 @@ fun SleepEditorScreen(
     var pleasant by rememberSaveable { mutableStateOf(initial.pleasant) }
     val tags = remember { mutableStateListOf<String>().apply { addAll(com.medipote.app.domain.SleepFactors.noted(state, initial)) } }
     var notes by rememberSaveable { mutableStateOf(initial.notes) }
+    // Time in each phase of sleep (light, deep, REM), noted by hand or read from a screenshot: optional.
+    val phaseMinutes = remember {
+        mutableStateMapOf<com.medipote.app.data.SleepStageType, Int>().apply {
+            com.medipote.app.data.SleepStageType.entries.forEach { put(it, initial.phaseMinutes(it)) }
+        }
+    }
     var picking by remember { mutableStateOf<Pair<String, Int>?>(null) } // "bed" / "wake" / "a<index>"
     var confirmDelete by remember { mutableStateOf(false) }
 
     val wake = day.atTime(wakeMinute / 60, wakeMinute % 60)
     val bed = Sleep.bedtimeFor(day, bedMinute, wakeMinute)
+    // The phases measured by a watch belong to its times: kept while neither the times nor the phases are changed.
+    val keepStages = existing != null && existing.staged && !blank && existing.bedtime == bed && existing.wakeTime == wake &&
+        com.medipote.app.data.SleepStageType.entries.all { (phaseMinutes[it] ?: 0) == existing.stageMinutes(it) }
     val night = SleepNight(
         date = day,
         bedtime = bed,
@@ -718,7 +743,10 @@ fun SleepEditorScreen(
         awakenings = if (blank) emptyList() else awakenings.map { Awakening(Sleep.inNight(wake, it.minuteOfDay), it.minutes, it.reason) },
         noSleep = blank,
         // The phases belong to the times measured: kept while the times are not changed.
-        stages = if (existing != null && !blank && existing.bedtime == bed && existing.wakeTime == wake) existing.stages else emptyList(),
+        stages = if (keepStages) existing!!.stages else emptyList(),
+        phaseTotals = if (blank || keepStages) emptyList() else com.medipote.app.data.SleepStageType.entries.mapNotNull { t ->
+            (phaseMinutes[t] ?: 0).takeIf { it > 0 }?.let { com.medipote.app.data.SleepPhaseTotal(t, it) }
+        },
         quality = quality,
         rested = rested,
         pleasant = pleasant,
@@ -843,6 +871,8 @@ fun SleepEditorScreen(
                 Text("Ajouter un réveil")
             }
 
+            if (!blank) PhasesCard(phaseMinutes, existing?.staged == true)
+
             SectionTitle("Comment était ta nuit ?")
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -913,6 +943,70 @@ fun SleepEditorScreen(
             confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Supprimer") } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
         )
+    }
+}
+
+/** The time in each phase of sleep, typed in or read from a screenshot of the watch's app (the person checks before saving). */
+@Composable
+private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType, Int>, measured: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var message by remember { mutableStateOf<String?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        reading = true
+        message = null
+        scope.launch {
+            val text = runCatching { PhaseScan.read(context, uri) }.getOrNull()
+            reading = false
+            val found = text?.let(com.medipote.app.domain.PhaseText::parse).orEmpty()
+            if (text == null) {
+                message = "Impossible de lire cette image. Tu peux saisir les durées à la main."
+            } else if (found.isEmpty()) {
+                message = "Aucune phase reconnue sur cette image. Tu peux saisir les durées à la main."
+            } else {
+                found.forEach { (t, m) -> minutes[t] = m }
+                message = "Lu sur l'image : " + found.entries.joinToString(", ") { "${it.key.label.lowercase()} ${Sleep.format(it.value)}" } + ". Vérifie les durées avant d'enregistrer."
+            }
+        }
+    }
+    SectionTitle("Phases du sommeil (facultatif)")
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                if (measured) "Mesurées par ta montre. Si tu les modifies, MédiPote garde tes durées et perd le détail heure par heure."
+                else "Le temps passé en sommeil léger, profond et paradoxal, si ta montre te le donne. Laisse vide sinon.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            com.medipote.app.data.SleepStageType.entries.forEach { t ->
+                val total = minutes[t] ?: 0
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(t.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = if (total == 0) "" else (total / 60).toString(),
+                        onValueChange = { v -> minutes[t] = (v.filter(Char::isDigit).take(2).toIntOrNull() ?: 0) * 60 + total % 60 },
+                        label = { Text("h") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.width(76.dp),
+                    )
+                    OutlinedTextField(
+                        value = if (total == 0) "" else (total % 60).toString(),
+                        onValueChange = { v -> minutes[t] = total / 60 * 60 + (v.filter(Char::isDigit).take(2).toIntOrNull() ?: 0).coerceAtMost(59) },
+                        label = { Text("min") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.width(84.dp),
+                    )
+                }
+            }
+            TextButton(
+                onClick = { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                enabled = !reading,
+            ) { Text(if (reading) "Lecture de l'image…" else "📷  Lire une capture d'écran") }
+            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }
 
