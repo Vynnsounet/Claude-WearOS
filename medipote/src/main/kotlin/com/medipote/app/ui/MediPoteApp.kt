@@ -460,6 +460,7 @@ fun MediPoteApp(vm: AppViewModel) {
                     state, now,
                     onLog = { nav.navigate(if (state.sleep.any { it.date == today }) "sleep_log?new=true" else "sleep_log") },
                     onOpen = { nav.navigate("sleep_log?date=${it.date}") },
+                    onOpenDay = { nav.navigate("sleep_log?date=$it") },
                     onNapStart = vm::startNap,
                     onNapWake = wakeNap,
                     onNapCancel = vm::cancelNap,
@@ -1059,6 +1060,7 @@ fun MediPoteApp(vm: AppViewModel) {
                         },
                         onBack = { nav.popBackStack() },
                         onSettings = { t -> vm.updateSettings { it.copy(sleep = t(it.sleep)) } },
+                        onOpenDate = { d -> nav.navigate("sleep_log?date=$d") { popUpTo("sleep_log?date={date}&new={new}") { inclusive = true } } },
                     )
                 }
                 composable(

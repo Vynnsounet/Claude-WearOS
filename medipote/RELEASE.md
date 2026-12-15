@@ -1025,3 +1025,10 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - un pouls lu par la montre toute la journée (effort, sommeil) n'est plus jugé comme un pouls « au repos » : pas de repère ni d'alerte « pouls inhabituel » à partir de lui, seulement pour un pouls que tu as pris toi-même ;
 - les graphiques (écran de la mesure, rapport pour le médecin) résument à une moyenne par heure quand il y a plus de 300 points ; moyennes, minimum et maximum utilisent tout le détail ;
 - l'ajout des mesures importées se fait en une passe (des milliers de mesures ne ralentissent plus l'import) ; non testé sur appareil.
+
+### 1.62.0 — noter ou corriger une nuit quelques jours plus tard
+
+- page Sommeil › Nuit : carte « Les derniers jours » (les 7 jours précédents, une ligne chacun) : la durée de la nuit notée (toucher pour la corriger) ou « pas encore notée » (toucher pour la noter maintenant) ;
+- dans le formulaire d'une nuit, le jour du réveil se choisit librement dans le passé ; si ce jour a déjà une nuit, un bouton « Ouvrir la nuit déjà notée ce jour-là » permet de la corriger au lieu de la remplacer sans le voir ;
+- les nuits plus anciennes se corrigent depuis Chiffres › « Voir mes nuits précédentes » ; les siestes ont déjà leur choix du jour ;
+- le bonus de points reste réservé à la nuit notée le jour même.

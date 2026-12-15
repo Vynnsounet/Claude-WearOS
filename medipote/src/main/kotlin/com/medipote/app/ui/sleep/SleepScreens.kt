@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -304,6 +305,8 @@ fun SleepScreen(
     now: LocalDateTime,
     onLog: () -> Unit,
     onOpen: (SleepNight) -> Unit,
+    /** A day without a note yet (or any day): opens its night to note or correct. */
+    onOpenDay: (LocalDate) -> Unit = {},
     onNapStart: () -> Unit = {},
     onNapWake: () -> Unit = {},
     onNapCancel: () -> Unit = {},
@@ -397,6 +400,7 @@ fun SleepScreen(
         else NapActions(onStart = onNapStart, onLog = onNapLog)
         Naps.on(state, today).forEach { NapLine(it) { onOpenNap(it) } }
 
+        RecentNightsCard(state, today, onOpen, onOpenDay)
         if (lastNight != null) {
             TextButton(onClick = onLog, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Noter une autre nuit") }
         }
@@ -489,6 +493,46 @@ fun SleepScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/**
+ * The last days, one line each: the night noted (tap to correct it) or « pas encore notée » (tap to note it now).
+ * A forgotten night can be added, or one noted in a hurry corrected, days later.
+ */
+@Composable
+private fun RecentNightsCard(state: AppState, today: LocalDate, onOpen: (SleepNight) -> Unit, onOpenDay: (LocalDate) -> Unit) {
+    val days = (1..7).map { today.minusDays(it.toLong()) }
+    val missing = days.count { d -> state.sleep.none { it.date == d } }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Les derniers jours", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (missing > 0) "Tu as oublié une nuit ? Touche un jour pour la noter, ou pour corriger celle qui est déjà notée."
+                    else "Touche un jour pour corriger sa nuit.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            days.forEachIndexed { i, d ->
+                val night = state.sleep.firstOrNull { it.date == d }
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                Row(
+                    Modifier.fillMaxWidth().clickable { if (night != null) onOpen(night) else onOpenDay(d) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(d.format(shortDay).capitalized(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    if (night != null) {
+                        Text(Sleep.label(night), style = MaterialTheme.typography.titleSmall)
+                        Icon(Icons.Outlined.Edit, "Corriger", Modifier.padding(start = 8.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text("pas encore notée", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.Add, "Noter", Modifier.padding(start = 8.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -753,6 +797,8 @@ fun SleepEditorScreen(
     onDelete: () -> Unit,
     onBack: () -> Unit,
     onSettings: ((com.medipote.app.data.SleepSettings) -> com.medipote.app.data.SleepSettings) -> Unit = {},
+    /** Another day's night (when the date picked already has one, to correct it instead of replacing it). */
+    onOpenDate: (LocalDate) -> Unit = {},
 ) {
     val initial = remember { existing ?: Sleep.newNight(state, date) }
     var day by rememberSaveable { mutableStateOf(initial.date) }
@@ -870,7 +916,10 @@ fun SleepEditorScreen(
                 }
             }
 
-            DateField("Réveil le", day, { day = it }, maxDate = today, supporting = if (replaces) "Une nuit est déjà notée pour ce jour : elle sera remplacée." else null)
+            DateField("Réveil le", day, { day = it }, maxDate = today, supporting = if (replaces) "Une nuit est déjà notée pour ce jour : elle sera remplacée." else "Tu peux noter une nuit passée : choisis le jour du réveil.")
+            if (replaces) {
+                OutlinedButton(onClick = { onOpenDate(day) }, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir la nuit déjà notée ce jour-là") }
+            }
 
             // « Nuit blanche »: no sleep at all; editable later if sleep finally comes.
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {

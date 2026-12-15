@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import com.medipote.app.data.AppRepository
 import com.medipote.app.data.AppState
@@ -187,6 +189,23 @@ class V271Test {
         show { SleepScreen(s, day.atTime(9, 0), {}, {}) }
         compose.onNodeWithText("Chiffres").performClick()
         compose.onNodeWithText("Nuits blanches").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun aForgottenNightCanBeNotedDaysLater_andANotedOneCorrected() {
+        // Nights noted for 2 and 3 days ago; yesterday was forgotten.
+        val s = AppState(onboarded = true, sleep = listOf(
+            normal.copy(date = day.minusDays(2)), normal.copy(date = day.minusDays(3)),
+        ))
+        var opened: java.time.LocalDate? = null
+        var corrected: SleepNight? = null
+        show { SleepScreen(s, day.atTime(9, 0), {}, { corrected = it }, onOpenDay = { opened = it }) }
+        compose.onNodeWithText("Les derniers jours").performScrollTo().assertExists()
+        compose.onAllNodesWithText("pas encore notée").assertCountEquals(5)
+        compose.onAllNodesWithText("pas encore notée")[0].performScrollTo().performClick()
+        assertEquals(day.minusDays(1), opened)
+        compose.onAllNodesWithContentDescription("Corriger", useUnmergedTree = true)[0].performScrollTo().performClick()
+        assertEquals(day.minusDays(2), corrected?.date)
     }
 
     @Test

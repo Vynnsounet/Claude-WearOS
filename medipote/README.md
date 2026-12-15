@@ -909,3 +909,7 @@ Sommeil : Nuit · Chiffres · Phases · Conseils. Accueil : trois alertes au plu
 ## Tout le pouls de la montre (1.61)
 
 L'import de Health Connect reprend chaque mesure de pouls (une par minute au plus), comme la saturation en oxygène. Détail gardé 14 jours, puis une moyenne par heure. Ces mesures de la montre ne déclenchent pas d'alerte de pouls.
+
+## Noter une nuit oubliée (1.62)
+
+Sommeil › Nuit › « Les derniers jours » : toucher un jour pour noter sa nuit ou la corriger. Dans le formulaire, le jour du réveil peut être n'importe quel jour passé.
