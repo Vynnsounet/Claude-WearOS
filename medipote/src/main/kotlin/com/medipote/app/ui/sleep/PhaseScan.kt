@@ -9,7 +9,10 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Reads the text of a picture on the phone (ML Kit's bundled model: no download, nothing leaves the phone). */
+/**
+ * Reads the text of a picture on the phone. The model lives in Google Play services (the app stays small, and has no Internet
+ * permission: Play services downloads the model itself, once). The picture never leaves the phone.
+ */
 object PhaseScan {
     suspend fun read(context: Context, uri: Uri): String = suspendCancellableCoroutine { cont ->
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
