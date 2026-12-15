@@ -121,7 +121,7 @@ class V52Test {
         val before = Measurement("hc-hr-100", MeasureType.HEART_RATE, day.minusDays(3).atTime(10, 0), 70.0, notes = HealthImport.NOTE)
         val mine = Measurement("mine", MeasureType.HEART_RATE, day.atTime(9, 30), 66.0)
         val state = AppState(measurements = listOf(old, before, mine))
-        val hourly = HealthImport.heartRateBlocks(listOf(instant(9, 10) to 70L, instant(10, 10) to 82L, instant(11, 5) to 78L), utc)
+        val hourly = HealthImport.heartRateReadings(listOf(instant(9, 10) to 70L, instant(10, 10) to 82L, instant(11, 5) to 78L))
         val (merged, added) = HealthImport.merge(state, hourly, utc)
         assertEquals(3, added)
         val ids = merged.measurements.map { it.id }

@@ -66,4 +66,57 @@ class V59Test {
         assertTrue(out.none { it.tone == Tone.WARN })
         assertNotNull(SleepPhases.report(s, today, 30))
     }
+
+    private val utc = java.time.ZoneOffset.UTC
+    private fun at(h: Int, m: Int, sec: Int = 0) = today.atTime(h, m, sec).toInstant(utc)
+
+    @Test fun everyHeartRateReadingIsKept_oneAtMostPerMinute() {
+        val samples = listOf(
+            at(8, 0, 5) to 70L, at(8, 0, 40) to 74L, // same minute: 72
+            at(8, 1, 10) to 80L, at(8, 2, 0) to 90L, at(8, 3, 0) to 900L, // not a heart rate
+        )
+        val r = com.medipote.app.domain.HealthImport.heartRateReadings(samples)
+        assertEquals(listOf(72.0, 80.0, 90.0), r.map { it.value })
+        assertEquals(3, r.map { it.id }.distinct().size)
+    }
+
+    @Test fun minuteReadingsReplaceHourlyOnesAndAreNotAddedTwice() {
+        val hourly = com.medipote.app.data.Measurement("hc-hr1-1", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 30), 75.0, notes = "Health Connect")
+        val mine = com.medipote.app.data.Measurement("mine", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 15), 66.0)
+        val minute = com.medipote.app.domain.HealthImport.heartRateReadings((0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 70L + it % 5 })
+        val (merged, added) = com.medipote.app.domain.HealthImport.merge(AppState(measurements = listOf(hourly, mine)), minute, utc)
+        assertEquals(120, added)
+        assertTrue(merged.measurements.none { it.id == "hc-hr1-1" })
+        assertTrue(merged.measurements.any { it.id == "mine" })
+        assertEquals(0, com.medipote.app.domain.HealthImport.merge(merged, minute, utc).second)
+        // newest first
+        assertTrue(merged.measurements.zipWithNext().all { (a, b) -> !a.at.isBefore(b.at) })
+    }
+
+    @Test fun oldMinuteReadingsBecomeHourlyAverages() {
+        val old = (0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 60L + it % 2 * 10 }
+        val (merged, _) = com.medipote.app.domain.HealthImport.merge(AppState(), com.medipote.app.domain.HealthImport.heartRateReadings(old), utc)
+        val later = today.plusDays(30).atTime(12, 0)
+        val compact = com.medipote.app.domain.HealthImport.compactHeartRate(merged, later)
+        assertEquals(2, compact.measurements.size) // two hours
+        assertTrue(compact.measurements.all { it.id.startsWith("hc-hr1-") && it.value == 65.0 })
+        // Recent readings stay as they are.
+        assertEquals(120, com.medipote.app.domain.HealthImport.compactHeartRate(merged, today.atTime(23, 0)).measurements.size)
+    }
+
+    @Test fun aWatchPulseIsNotJudgedAsARestingPulseNorRaisesAConcern() {
+        val watch = com.medipote.app.data.Measurement("hc-hr2-1", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(9, 0), 150.0, notes = "Health Connect")
+        assertNull(com.medipote.app.domain.Measures.assess(watch))
+        val s = AppState(measurements = listOf(watch))
+        assertTrue(com.medipote.app.domain.Understand.scan(s, today).none { it.key == "pulse" })
+        val mine = com.medipote.app.data.Measurement("m", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 0), 150.0)
+        assertTrue(com.medipote.app.domain.Understand.scan(AppState(measurements = listOf(watch, mine)), today).any { it.key == "pulse" })
+    }
+
+    @Test fun longSeriesAreThinnedForCharts() {
+        val many = (0 until 2000).map { com.medipote.app.data.Measurement("x$it", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(0, 0).plusMinutes(it.toLong()), 70.0 + it % 3) }
+        val thin = com.medipote.app.domain.Measures.forChart(many)
+        assertTrue(thin.size <= 40)
+        assertEquals(many.take(50), com.medipote.app.domain.Measures.forChart(many.take(50)))
+    }
 }

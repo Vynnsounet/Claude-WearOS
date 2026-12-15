@@ -270,7 +270,8 @@ object Understand {
                 if (dizzy) add(Concern("bp:low", Urgency.SOON, "Une tension basse avec des vertiges", listOf("Dernière mesure : ${sys.toInt()}/${dia.toInt()}, et des vertiges notés. Lève-toi doucement, bois, et parles-en à ton médecin.")))
             }
         }
-        recent(MeasureType.HEART_RATE, 2).firstOrNull()?.let { m ->
+        // Only a pulse the person took: a watch reads all day, through effort and sleep, which says nothing about a resting pulse.
+        recent(MeasureType.HEART_RATE, 2).firstOrNull { it.notes != HealthImport.NOTE }?.let { m ->
             if (m.value > 120 || m.value < 40) add(Concern("pulse", Urgency.SOON, "Un pouls inhabituel", listOf("Dernière mesure : ${m.value.toInt()} bpm au repos. Refais-la assis·e et au calme ; si elle persiste ou avec un malaise, parles-en à un médecin (15 en cas de malaise).")))
         }
         recent(MeasureType.RESPIRATION, 2).firstOrNull()?.let { m ->

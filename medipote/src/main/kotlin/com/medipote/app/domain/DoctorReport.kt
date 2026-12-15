@@ -227,7 +227,7 @@ object DoctorReports {
                     MeasureType.RESPIRATION -> 12.0..20.0
                     MeasureType.WEIGHT -> null
                 }
-                blocks += ReportBlock.Chart(type.label, r.values.map { it.at to listOfNotNull(it.value, it.value2) }, { v -> type.format(v) }, band)
+                blocks += ReportBlock.Chart(type.label, Measures.forChart(r.values).map { it.at to listOfNotNull(it.value, it.value2) }, { v -> type.format(v) }, band)
             }
             val last = r.values.takeLast(12).reversed()
             blocks += ReportBlock.Table(

@@ -905,3 +905,7 @@ et les remarques : douces au début, plus directes quand ça dure (au moins 5 nu
 ## Rangement : le sommeil en quatre pages, des alertes repliées (1.60)
 
 Sommeil : Nuit · Chiffres · Phases · Conseils. Accueil : trois alertes au plus d'un coup, classées par importance, les autres un toucher plus loin.
+
+## Tout le pouls de la montre (1.61)
+
+L'import de Health Connect reprend chaque mesure de pouls (une par minute au plus), comme la saturation en oxygène. Détail gardé 14 jours, puis une moyenne par heure. Ces mesures de la montre ne déclenchent pas d'alerte de pouls.

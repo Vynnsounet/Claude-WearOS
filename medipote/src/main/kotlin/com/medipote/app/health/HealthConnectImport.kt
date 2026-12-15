@@ -39,8 +39,10 @@ object HealthConnectImport {
     private const val KEY_LAST = "last_import"
     private const val KEY_STATUS = "status"
     private const val KEY_STAGES = "sleep_stages_v1"
+    private const val KEY_HEART = "heart_minute_v1"
     private const val MAX_DAYS = 7L
     private const val MAX_PER_KIND = 200
+    private const val MAX_HEART_RECORDS = 30000
 
     private val KINDS: List<KClass<out Record>> = listOf(
         HeartRateRecord::class, OxygenSaturationRecord::class, RespiratoryRateRecord::class, BloodPressureRecord::class,
@@ -106,7 +108,7 @@ object HealthConnectImport {
         if (allowed.isEmpty()) return "MédiPote n'a pas encore l'autorisation de lire Health Connect."
         val now = Instant.now()
         // Once per change of what is read (hourly heart rate, sleep phases): read the whole week again.
-        val migrated = prefs(app).getBoolean(KEY_STAGES, false)
+        val migrated = prefs(app).getBoolean(KEY_STAGES, false) && prefs(app).getBoolean(KEY_HEART, false)
         val last = if (migrated) prefs(app).getLong(KEY_LAST, 0L) else 0L
         val since = maxOf(now.minus(Duration.ofDays(MAX_DAYS)), if (last > 0) Instant.ofEpochMilli(last).minus(Duration.ofHours(6)) else Instant.EPOCH)
         val zone = ZoneId.systemDefault()
@@ -123,10 +125,10 @@ object HealthConnectImport {
             val (withNights, k) = HealthImport.mergeSleep(withMeasures, sessions, zone)
             added = n
             nights = k
-            withNights
+            HealthImport.compactHeartRate(withNights, repo.now())
         }
         repo.flush()
-        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_STAGES, true) }
+        prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_STAGES, true).putBoolean(KEY_HEART, true) }
         val parts = listOfNotNull(
             if (added > 0) "$added mesure${if (added > 1) "s" else ""}" else null,
             if (nights > 0) "$nights nuit${if (nights > 1) "s" else ""} de sommeil" else null,
@@ -192,10 +194,10 @@ object HealthConnectImport {
             )
             records += response.records
             token = response.pageToken
-        } while (token != null && records.size < MAX_PER_KIND * 10)
+        } while (token != null && records.size < if (kind == HeartRateRecord::class) MAX_HEART_RECORDS else MAX_PER_KIND * 10)
         return when (kind) {
-            HeartRateRecord::class -> HealthImport.heartRateBlocks(
-                records.filterIsInstance<HeartRateRecord>().flatMap { r -> r.samples.map { it.time to it.beatsPerMinute } }, zone,
+            HeartRateRecord::class -> HealthImport.heartRateReadings(
+                records.filterIsInstance<HeartRateRecord>().flatMap { r -> r.samples.map { it.time to it.beatsPerMinute } },
             )
             OxygenSaturationRecord::class -> records.filterIsInstance<OxygenSaturationRecord>().takeLast(MAX_PER_KIND).map {
                 HcReading(MeasureType.OXYGEN, "hc-spo2-${it.metadata.id}", it.time, it.percentage.value)

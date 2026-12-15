@@ -50,7 +50,8 @@ object Measures {
                 else -> Assessment(Level.NORMAL, "Dans les repères pour une mesure à domicile (sous 135/85).")
             }
         }
-        MeasureType.HEART_RATE -> when {
+        // A heart rate read all day by a watch is not a resting pulse: it is not judged against the resting range.
+        MeasureType.HEART_RATE -> if (m.notes == HealthImport.NOTE) null else when {
             m.value > 100 -> Assessment(Level.HIGH, "Rapide pour un pouls au repos (plus de 100).")
             m.value < 50 -> Assessment(Level.LOW, "Lent (moins de 50), ce qui peut être normal chez une personne sportive.")
             else -> Assessment(Level.NORMAL, "Dans les repères au repos (50 à 100).")
@@ -98,6 +99,17 @@ object Measures {
             profile = profile?.copy(weightKg = m.value)
         }
         return state.copy(measurements = list, profile = profile)
+    }
+
+    /** At most [max] points for a chart: a long period of readings by the minute is shown as the average of each hour. */
+    fun forChart(values: List<Measurement>, max: Int = 300): List<Measurement> {
+        if (values.size <= max) return values
+        return values.groupBy { it.at.truncatedTo(java.time.temporal.ChronoUnit.HOURS) }.map { (hour, group) ->
+            group.first().copy(
+                id = "chart-${group.first().id}", at = hour.plusMinutes(30), value = group.map { it.value }.average(),
+                value2 = group.mapNotNull { it.value2 }.takeIf { it.isNotEmpty() }?.average(),
+            )
+        }.sortedBy { it.at }
     }
 
     fun delete(state: AppState, id: String): AppState = state.copy(measurements = state.measurements.filterNot { it.id == id })

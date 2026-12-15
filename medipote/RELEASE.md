@@ -1016,3 +1016,12 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - accueil : les alertes sous le compagnon sont classées par importance (notifications bloquées, avis médical, prises non notées, stock, ordonnances, puis le reste) ;
   les trois premières restent visibles, les autres sont derrière « Voir les N autres alertes » ;
 - l'« Accueil du moment » (Personnaliser l'accueil) et l'« Accueil simple » existent déjà pour alléger encore l'accueil ; aucun réglage n'est modifié.
+
+### 1.61.0 — tout le pouls de la montre, pas une moyenne par heure
+
+- chaque mesure de pouls partagée par la montre dans Health Connect est reprise, une par minute au plus (moyenne des mesures d'une même minute) ; auparavant : une moyenne par heure ;
+- au premier import après la mise à jour, la semaine est relue entière et les moyennes horaires de 1.56.2 sont remplacées par le détail minute par minute ;
+- pour ne pas faire grossir les données sans fin, le détail est gardé 14 jours ; au-delà, chaque heure est résumée par sa moyenne ;
+- un pouls lu par la montre toute la journée (effort, sommeil) n'est plus jugé comme un pouls « au repos » : pas de repère ni d'alerte « pouls inhabituel » à partir de lui, seulement pour un pouls que tu as pris toi-même ;
+- les graphiques (écran de la mesure, rapport pour le médecin) résument à une moyenne par heure quand il y a plus de 300 points ; moyennes, minimum et maximum utilisent tout le détail ;
+- l'ajout des mesures importées se fait en une passe (des milliers de mesures ne ralentissent plus l'import) ; non testé sur appareil.

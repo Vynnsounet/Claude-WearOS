@@ -255,10 +255,11 @@ fun MeasureDetailScreen(
                         else -> "Zone verte : repères"
                     },
                 ) {
+                    val shown = remember(r.values) { Measures.forChart(r.values) }
                     LineChart(
-                        points = r.values.map { LinePoint(it.at, listOfNotNull(it.value, it.value2)) },
+                        points = shown.map { LinePoint(it.at, listOfNotNull(it.value, it.value2)) },
                         describe = { i ->
-                            val m = r.values[i]
+                            val m = shown[i]
                             "${m.at.format(dayMonth)} ${m.at.format(hourMinute)} · ${valueWithUnit(m)}" + (m.pulse?.let { " · pouls $it" } ?: "")
                         },
                         format = { type.format(it) },
