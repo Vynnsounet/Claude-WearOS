@@ -950,6 +950,22 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "w400dp-h3000dp-xhdpi")
+    fun sleepPhasesStats() {
+        val phased = sleepState().let { st ->
+            st.copy(sleep = st.sleep.mapIndexed { i, n ->
+                n.copy(phaseTotals = listOf(
+                    com.medipote.app.data.SleepPhaseTotal(com.medipote.app.data.SleepStageType.LIGHT, 230 + i * 7),
+                    com.medipote.app.data.SleepPhaseTotal(com.medipote.app.data.SleepStageType.DEEP, 25 + i * 5),
+                    com.medipote.app.data.SleepPhaseTotal(com.medipote.app.data.SleepStageType.REM, 80),
+                ))
+            })
+        }
+        render("sleep_phases") { com.medipote.app.ui.sleep.SleepScreen(phased, now, {}, {}) }
+        compose.onNodeWithText("7 derniers jours", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h3000dp-xhdpi")
     fun sleepTabDark() {
         val state = sleepState().let { it.copy(settings = it.settings.copy(themeMode = ThemeMode.DARK)) }
         render("sleep_dark", ThemeMode.DARK) { com.medipote.app.ui.sleep.SleepScreen(state, now, {}, {}) }

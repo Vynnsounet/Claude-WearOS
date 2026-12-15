@@ -896,3 +896,8 @@ de contraception.
 Dans une nuit, trois champs (léger, profond, paradoxal) en heures/minutes. « Lire une capture d'écran » lit une image de l'appli de la montre et remplit les champs ;
 à vérifier avant d'enregistrer. Le premier essai demande à Google Play services de télécharger son modèle de lecture (connexion nécessaire une fois). En 1.58.1, les messages d'erreur disent pourquoi
 et montrent le texte lu quand rien n'est reconnu.
+
+## Phases du sommeil : couleurs, statistiques, conseils (1.59)
+
+Profond en indigo, léger en bleu clair, paradoxal en rose-violet. La carte « Phases du sommeil » montre les moyennes sur 7 et 30 jours avec les repères d'un adulte, nuit par nuit,
+et les remarques : douces au début, plus directes quand ça dure (au moins 5 nuits) et que ça peut nuire à la santé. Ce ne sont pas des diagnostics : une montre estime les phases.

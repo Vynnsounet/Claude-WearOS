@@ -46,6 +46,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -192,55 +193,69 @@ fun NightTimeline(night: SleepNight, modifier: Modifier = Modifier, height: Int 
     }
 }
 
+/** The three phases, in three clearly different hues (dark indigo, light blue, pink-violet), for light and dark themes. */
+object PhaseColors {
+    @Composable
+    fun of(t: com.medipote.app.data.SleepStageType): androidx.compose.ui.graphics.Color {
+        val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        return when (t) {
+            com.medipote.app.data.SleepStageType.DEEP -> if (dark) androidx.compose.ui.graphics.Color(0xFF8C93FF) else androidx.compose.ui.graphics.Color(0xFF3B3FA8)
+            com.medipote.app.data.SleepStageType.LIGHT -> if (dark) androidx.compose.ui.graphics.Color(0xFF7FD0F5) else androidx.compose.ui.graphics.Color(0xFF55B4E6)
+            com.medipote.app.data.SleepStageType.REM -> if (dark) androidx.compose.ui.graphics.Color(0xFFFF7DC4) else androidx.compose.ui.graphics.Color(0xFFD1307F)
+        }
+    }
+}
+
+/** The legend: a colored square, the name and the time, in an order that wraps on a narrow screen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PhasesLegend(values: Map<com.medipote.app.data.SleepStageType, String>, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(com.medipote.app.data.SleepStageType.DEEP, com.medipote.app.data.SleepStageType.LIGHT, com.medipote.app.data.SleepStageType.REM).forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val c = PhaseColors.of(t)
+                Canvas(Modifier.size(12.dp)) { drawRoundRect(c, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())) }
+                Spacer(Modifier.width(6.dp))
+                Text("${t.label} ${values[t].orEmpty()}".trim(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
 /** Light, deep and REM sleep over the night, with the time in each, when a watch gave the phases. */
 @Composable
 fun SleepStagesBar(night: SleepNight, modifier: Modifier = Modifier) {
     if (!night.phased) return
-    val deep = MaterialTheme.colorScheme.primary
-    val light = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-    val rem = MaterialTheme.colorScheme.tertiary
-    fun colorOf(t: com.medipote.app.data.SleepStageType) = when (t) {
-        com.medipote.app.data.SleepStageType.LIGHT -> light
-        com.medipote.app.data.SleepStageType.DEEP -> deep
-        com.medipote.app.data.SleepStageType.REM -> rem
-    }
+    val colors = com.medipote.app.data.SleepStageType.entries.associateWith { PhaseColors.of(it) }
     val total = night.inBedMinutes.coerceAtLeast(1)
     val summary = com.medipote.app.data.SleepStageType.entries.joinToString(", ") { "${it.label} ${Sleep.format(night.phaseMinutes(it))}" }
     // Totals only (noted by hand): the bar shows the shares, not the hours.
-    val shares = com.medipote.app.data.SleepStageType.entries.map { it to night.phaseMinutes(it) }
-    val sum = shares.sumOf { it.second }.coerceAtLeast(1)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val sum = com.medipote.app.data.SleepStageType.entries.sumOf { night.phaseMinutes(it) }.coerceAtLeast(1)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Phases du sommeil", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(22.dp)
-                .clip(RoundedCornerShape(7.dp))
+                .height(26.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .semantics { contentDescription = "Phases du sommeil : $summary" },
         ) {
             if (night.stages.isNotEmpty()) {
+                drawRect(androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.12f))
                 night.stages.forEach { st ->
                     val from = java.time.Duration.between(night.bedtime, st.start).toMinutes().toFloat() / total
-                    drawRect(colorOf(st.type), Offset(size.width * from, 0f), Size((size.width * st.minutes / total).coerceAtLeast(1f), size.height))
+                    drawRect(colors.getValue(st.type), Offset(size.width * from, 0f), Size((size.width * st.minutes / total).coerceAtLeast(1f), size.height))
                 }
             } else {
                 var x = 0f
                 listOf(com.medipote.app.data.SleepStageType.DEEP, com.medipote.app.data.SleepStageType.LIGHT, com.medipote.app.data.SleepStageType.REM).forEach { t ->
                     val w = size.width * night.phaseMinutes(t) / sum
-                    drawRect(colorOf(t), Offset(x, 0f), Size(w, size.height))
+                    drawRect(colors.getValue(t), Offset(x, 0f), Size(w, size.height))
                     x += w
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.medipote.app.data.SleepStageType.entries.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(10.dp)) { drawRect(colorOf(t)) }
-                    Spacer(Modifier.width(6.dp))
-                    Text("${t.label} ${Sleep.format(night.phaseMinutes(t))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        PhasesLegend(com.medipote.app.data.SleepStageType.entries.associateWith { Sleep.format(night.phaseMinutes(it)) })
     }
 }
 
@@ -390,6 +405,7 @@ fun SleepScreen(
             SleepTiles(report, more = false)
             NapsCard(report)
             InsightsCard(report.insights)
+            SleepPhasesStats(state, today)
             com.medipote.app.ui.understand.AdviceCard("🌙  Pour mieux dormir, d'après tes nuits", remember(state.sleep, state.settings.sleep, today) { com.medipote.app.domain.Understand.sleepAdvice(state, today) })
             DurationChart(report, today)
             com.medipote.app.ui.components.MoreOptions(
@@ -987,6 +1003,8 @@ private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType,
             com.medipote.app.data.SleepStageType.entries.forEach { t ->
                 val total = minutes[t] ?: 0
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val tint = PhaseColors.of(t)
+                    Canvas(Modifier.size(12.dp)) { drawRoundRect(tint, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())) }
                     Text(t.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     OutlinedTextField(
                         value = if (total == 0) "" else (total / 60).toString(),
@@ -1091,6 +1109,7 @@ fun SleepStatsTab(state: AppState, today: LocalDate, days: Int, periodLabel: Str
     DurationChart(r, today)
     NapsCard(r)
     com.medipote.app.ui.stats.InsightsCard(r.insights)
+    SleepPhasesStats(state, today)
     // The comparison reads three months of nights, whatever the period shown: more nights make it steadier.
     val factorNights = remember(state.sleep, today) { state.sleep.filter { !it.date.isBefore(today.minusDays(89)) && !it.date.isAfter(today) } }
     val effects = remember(state, factorNights) { com.medipote.app.domain.SleepFactors.shown(state, factorNights) }

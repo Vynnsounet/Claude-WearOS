@@ -996,3 +996,14 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
   (`com.google.mlkit.vision.DEPENDENCIES` = `ocr`) ; l'appli n'a toujours pas la permission Internet, c'est Play services qui télécharge ;
 - en cas d'échec le message donne la cause ; si aucune phase n'est reconnue, il affiche le texte lu sur l'image, pour pouvoir ajuster l'analyse ;
 - non testé sur appareil.
+
+### 1.59.0 — phases du sommeil bien visibles, statistiques, conseils et mises en garde
+
+- trois couleurs nettement différentes (indigo foncé = profond, bleu clair = léger, rose-violet = paradoxal), variantes pour le thème clair et sombre,
+  légende avec nom et durée sous chaque barre, mêmes couleurs dans le formulaire d'une nuit ;
+- nouvelle carte « Phases du sommeil » (écran Sommeil et Statistiques) : moyenne par nuit sur 7 et sur 30 jours (durée, part en %, position par rapport au repère d'un adulte :
+  profond 13–23 %, paradoxal 20–25 %, léger 45–55 %), graphique nuit par nuit (phases empilées), meilleure et moins bonne nuit de sommeil profond ;
+- carte « ce qu'on remarque » (`SleepPhases.insights`) : notes douces tant qu'il y a moins de 5 nuits ou un écart léger ; mises en garde directes quand c'est durable (au moins 5 nuits) :
+  très peu de sommeil profond ou paradoxal, moins de 6 h de sommeil en moyenne, baisse nette par rapport à la période d'avant, avec le rappel qu'une montre estime les phases et que ce n'est pas un diagnostic,
+  et l'invitation à en parler à un médecin si ça dure ; liens avec les étiquettes de la nuit (alcool, écrans) ;
+- non testé sur appareil.
