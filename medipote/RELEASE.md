@@ -1007,3 +1007,12 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
   très peu de sommeil profond ou paradoxal, moins de 6 h de sommeil en moyenne, baisse nette par rapport à la période d'avant, avec le rappel qu'une montre estime les phases et que ce n'est pas un diagnostic,
   et l'invitation à en parler à un médecin si ça dure ; liens avec les étiquettes de la nuit (alcool, écrans) ;
 - non testé sur appareil.
+
+### 1.60.0 — rangement : le sommeil en quatre pages, les alertes de l'accueil repliées
+
+- l'écran Sommeil, qui empilait une douzaine de cartes, est découpé en quatre pages courtes avec un sélecteur en haut : **Nuit** (nuit difficile, ma soirée, dernière nuit, siestes),
+  **Chiffres** (7/30/90 jours, durée, détails repliés, nuits précédentes), **Phases** (couleurs, moyennes 7 et 30 jours, remarques), **Conseils** (ce qu'on remarque, pour mieux dormir) ;
+  rien n'est supprimé, la page revient en haut à chaque changement ;
+- accueil : les alertes sous le compagnon sont classées par importance (notifications bloquées, avis médical, prises non notées, stock, ordonnances, puis le reste) ;
+  les trois premières restent visibles, les autres sont derrière « Voir les N autres alertes » ;
+- l'« Accueil du moment » (Personnaliser l'accueil) et l'« Accueil simple » existent déjà pour alléger encore l'accueil ; aucun réglage n'est modifié.

@@ -346,79 +346,106 @@ fun HomeScreen(
     val travelText = state.travel?.let { com.medipote.app.domain.Travel.todayText(it, date) }
     val vaccinesDue = remember(state.vaccinations, state.profile, state.settings.vaccineReminders, date) { com.medipote.app.domain.Vaccines.pending(state, date) }
     val habit = remember(state.doseLogs, state.treatments, state.settings.dismissedChecks, date) { com.medipote.app.domain.Habits.suggestion(state, now) }
+    var showAllAlerts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val alerts: (@Composable () -> Unit)? =
         if (recap == null && low.isEmpty() && renewals.isEmpty() && !blocked && !quiet && forgotten.isEmpty() && !pausedNow && concern == null &&
             followUp == null && checkupsDue.isEmpty() && travelText == null && habit == null && vaccinesDue.isEmpty()
         ) null
         else { {
-            if (vaccinesDue.isNotEmpty()) Notice(
-                null, MaterialTheme.colorScheme.primary, "Vaccins : ${vaccinesDue.first().name.lowercase()}" + if (vaccinesDue.size > 1) " (et ${vaccinesDue.size - 1} autre${if (vaccinesDue.size > 2) "s" else ""})" else "",
-                vaccinesDue.first().headline, emoji = "💉", onClick = onOpenVaccines,
-            )
-            habit?.let { h ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("⏰  Tu prends ${h.treatmentName} vers ${h.usualText}", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Ton rappel est à ${h.currentText}. Sur tes ${h.logs} dernières prises, tu le prends plutôt à ${h.usualText} : on décale le rappel ?",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The most important first; beyond the first three, the others wait one tap away.
+            val items = buildList<@Composable () -> Unit> {
+                add {
+                    if (blocked) Notice(Icons.Rounded.NotificationsOff, AppTheme.status.warning, "Les notifications sont bloquées", "Tu ne recevras pas les rappels. Touche ici pour les autoriser.", onClick = onFixNotifications)
+                }
+                if (quiet) add { Notice(
+                    Icons.Rounded.NotificationsOff, AppTheme.status.warning, "Les rappels arrivent sans pop-up",
+                    "Ils restent cachés dans le volet. Touche ici et active « Afficher en pop-up » et le son.", onClick = onFixQuietReminders,
+                ) }
+                if (concern != null) add { Notice(
+                    null,
+                    if (concern.urgency == com.medipote.app.domain.Urgency.URGENT) AppTheme.status.critical else AppTheme.status.warning,
+                    if (concern.urgency == com.medipote.app.domain.Urgency.URGENT) "À ne pas laisser passer" else "Ça vaut peut-être un avis médical",
+                    concern.title + ". Touche pour voir quoi faire.", emoji = "🔎", onClick = onOpenCheckup,
+                ) }
+                add {
+                    if (forgotten.isNotEmpty()) {
+                        val n = forgotten.size
+                        Notice(
+                            Icons.Rounded.History, AppTheme.status.warning,
+                            "Hier : $n prise${if (n > 1) "s" else ""} non notée${if (n > 1) "s" else ""}",
+                            "Prise${if (n > 1) "s" else ""} mais pas noté${if (n > 1) "es" else "e"} ? Touche pour rattraper.",
+                        ) { onOpenHistory(yesterday) }
+                    }
+                }
+                if (low.isNotEmpty()) add { Notice(
+                    Icons.Outlined.Inventory2, AppTheme.status.critical, "Pense à racheter",
+                    low.joinToString(" · ") { t -> "${t.displayName} : " + (t.daysLeft?.let { "$it j" } ?: t.stock?.let { t.unit.format(it) } ?: "") },
+                    onClick = onOpenTreatments,
+                ) }
+                if (renewals.isNotEmpty()) add {
+                    renewals.forEach { doc ->
+                        val left = com.medipote.app.domain.Renewals.daysLeft(doc, date) ?: 0
+                        Notice(
+                            null, if (left < 0) AppTheme.status.critical else AppTheme.status.warning,
+                            if (left < 0) "Ordonnance expirée" else "Ordonnance à renouveler",
+                            "${doc.title} · ${com.medipote.app.domain.Renewals.label(doc, date)?.lowercase()}", emoji = "📄",
+                        ) { onOpenDocument(doc) }
+                    }
+                }
+                if (followUp != null) add {
+                    followUp?.let { a -> Notice(null, MaterialTheme.colorScheme.primary, "Rendez-vous « ${a.title} » : et ensuite ?", "Note ce qui a été dit tant que tu t'en souviens.", emoji = "📝") { onOpenAfter(a) } }
+                }
+                if (pausedNow) add { Notice(
+                    null, MaterialTheme.colorScheme.primary, "Rappels en pause",
+                    com.medipote.app.domain.Pause.label(state.settings.pause).removePrefix("En pause ").replaceFirstChar(Char::uppercase) +
+                        if (state.settings.pause.doses) ". Les prises aussi : touche pour reprendre." else ". Touche pour reprendre.",
+                    emoji = "⏸️", onClick = onOpenPause,
+                ) }
+                if (vaccinesDue.isNotEmpty()) add { Notice(
+                    null, MaterialTheme.colorScheme.primary, "Vaccins : ${vaccinesDue.first().name.lowercase()}" + if (vaccinesDue.size > 1) " (et ${vaccinesDue.size - 1} autre${if (vaccinesDue.size > 2) "s" else ""})" else "",
+                    vaccinesDue.first().headline, emoji = "💉", onClick = onOpenVaccines,
+                ) }
+                if (checkupsDue.isNotEmpty()) add {
+                    if (checkupsDue.isNotEmpty()) {
+                        val first = checkupsDue.first()
+                        Notice(
+                            null, MaterialTheme.colorScheme.primary, "Suivi régulier : ${first.title.lowercase()}",
+                            com.medipote.app.domain.Checkups.label(first, date) + if (checkupsDue.size > 1) " (et ${checkupsDue.size - 1} autre${if (checkupsDue.size > 2) "s" else ""})" else "",
+                            emoji = "🗓️", onClick = onOpenAgenda,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            androidx.compose.material3.FilledTonalButton(onClick = { onApplyHabit(h) }) { Text("Décaler à ${h.usualText}") }
-                            androidx.compose.material3.TextButton(onClick = { onDismissHabit(h) }) { Text("Pas maintenant") }
+                    }
+                }
+                if (habit != null) add {
+                    habit?.let { h ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("⏰  Tu prends ${h.treatmentName} vers ${h.usualText}", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Ton rappel est à ${h.currentText}. Sur tes ${h.logs} dernières prises, tu le prends plutôt à ${h.usualText} : on décale le rappel ?",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.material3.FilledTonalButton(onClick = { onApplyHabit(h) }) { Text("Décaler à ${h.usualText}") }
+                                    androidx.compose.material3.TextButton(onClick = { onDismissHabit(h) }) { Text("Pas maintenant") }
+                                }
+                            }
                         }
                     }
                 }
+                add {
+                    if (travelText != null) Notice(null, MaterialTheme.colorScheme.primary, "Mode voyage", travelText, emoji = "✈️", onClick = onOpenTravel)
+                }
+                if (recap != null) add {
+                    recap?.let { week -> Notice(null, MaterialTheme.colorScheme.primary, "Ton récap de la semaine est prêt", "Tes prises, tes nuits et ton humeur en quelques cartes.", emoji = "🎁") { onOpenRecap(week) } }
+                }
             }
-            if (travelText != null) Notice(null, MaterialTheme.colorScheme.primary, "Mode voyage", travelText, emoji = "✈️", onClick = onOpenTravel)
-            followUp?.let { a -> Notice(null, MaterialTheme.colorScheme.primary, "Rendez-vous « ${a.title} » : et ensuite ?", "Note ce qui a été dit tant que tu t'en souviens.", emoji = "📝") { onOpenAfter(a) } }
-            if (checkupsDue.isNotEmpty()) {
-                val first = checkupsDue.first()
-                Notice(
-                    null, MaterialTheme.colorScheme.primary, "Suivi régulier : ${first.title.lowercase()}",
-                    com.medipote.app.domain.Checkups.label(first, date) + if (checkupsDue.size > 1) " (et ${checkupsDue.size - 1} autre${if (checkupsDue.size > 2) "s" else ""})" else "",
-                    emoji = "🗓️", onClick = onOpenAgenda,
-                )
+            val visible = if (showAllAlerts) items else items.take(3)
+            visible.forEach { it() }
+            if (items.size > 3) {
+                TextButton(onClick = { showAllAlerts = !showAllAlerts }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showAllAlerts) "Voir moins" else "Voir les ${items.size - 3} autre${if (items.size > 4) "s" else ""} alerte${if (items.size > 4) "s" else ""}")
+                }
             }
-            if (concern != null) Notice(
-                null,
-                if (concern.urgency == com.medipote.app.domain.Urgency.URGENT) AppTheme.status.critical else AppTheme.status.warning,
-                if (concern.urgency == com.medipote.app.domain.Urgency.URGENT) "À ne pas laisser passer" else "Ça vaut peut-être un avis médical",
-                concern.title + ". Touche pour voir quoi faire.", emoji = "🔎", onClick = onOpenCheckup,
-            )
-            if (pausedNow) Notice(
-                null, MaterialTheme.colorScheme.primary, "Rappels en pause",
-                com.medipote.app.domain.Pause.label(state.settings.pause).removePrefix("En pause ").replaceFirstChar(Char::uppercase) +
-                    if (state.settings.pause.doses) ". Les prises aussi : touche pour reprendre." else ". Touche pour reprendre.",
-                emoji = "⏸️", onClick = onOpenPause,
-            )
-            if (blocked) Notice(Icons.Rounded.NotificationsOff, AppTheme.status.warning, "Les notifications sont bloquées", "Tu ne recevras pas les rappels. Touche ici pour les autoriser.", onClick = onFixNotifications)
-            if (quiet) Notice(
-                Icons.Rounded.NotificationsOff, AppTheme.status.warning, "Les rappels arrivent sans pop-up",
-                "Ils restent cachés dans le volet. Touche ici et active « Afficher en pop-up » et le son.", onClick = onFixQuietReminders,
-            )
-            if (forgotten.isNotEmpty()) {
-                val n = forgotten.size
-                Notice(
-                    Icons.Rounded.History, AppTheme.status.warning,
-                    "Hier : $n prise${if (n > 1) "s" else ""} non notée${if (n > 1) "s" else ""}",
-                    "Prise${if (n > 1) "s" else ""} mais pas noté${if (n > 1) "es" else "e"} ? Touche pour rattraper.",
-                ) { onOpenHistory(yesterday) }
-            }
-            if (low.isNotEmpty()) Notice(
-                Icons.Outlined.Inventory2, AppTheme.status.critical, "Pense à racheter",
-                low.joinToString(" · ") { t -> "${t.displayName} : " + (t.daysLeft?.let { "$it j" } ?: t.stock?.let { t.unit.format(it) } ?: "") },
-                onClick = onOpenTreatments,
-            )
-            renewals.forEach { doc ->
-                val left = com.medipote.app.domain.Renewals.daysLeft(doc, date) ?: 0
-                Notice(
-                    null, if (left < 0) AppTheme.status.critical else AppTheme.status.warning,
-                    if (left < 0) "Ordonnance expirée" else "Ordonnance à renouveler",
-                    "${doc.title} · ${com.medipote.app.domain.Renewals.label(doc, date)?.lowercase()}", emoji = "📄",
-                ) { onOpenDocument(doc) }
-            }
-            recap?.let { week -> Notice(null, MaterialTheme.colorScheme.primary, "Ton récap de la semaine est prêt", "Tes prises, tes nuits et ton humeur en quelques cartes.", emoji = "🎁") { onOpenRecap(week) } }
         } }
 
     var showMore by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }

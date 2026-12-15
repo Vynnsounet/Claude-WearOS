@@ -901,3 +901,7 @@ et montrent le texte lu quand rien n'est reconnu.
 
 Profond en indigo, léger en bleu clair, paradoxal en rose-violet. La carte « Phases du sommeil » montre les moyennes sur 7 et 30 jours avec les repères d'un adulte, nuit par nuit,
 et les remarques : douces au début, plus directes quand ça dure (au moins 5 nuits) et que ça peut nuire à la santé. Ce ne sont pas des diagnostics : une montre estime les phases.
+
+## Rangement : le sommeil en quatre pages, des alertes repliées (1.60)
+
+Sommeil : Nuit · Chiffres · Phases · Conseils. Accueil : trois alertes au plus d'un coup, classées par importance, les autres un toucher plus loin.

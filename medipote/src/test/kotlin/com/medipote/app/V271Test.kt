@@ -185,6 +185,7 @@ class V271Test {
     fun theSleepPageAndTheStatsShowTheCount() {
         val s = AppState(onboarded = true, sleep = listOf(blank, normal.copy(date = day.minusDays(1), awakenings = emptyList())))
         show { SleepScreen(s, day.atTime(9, 0), {}, {}) }
+        compose.onNodeWithText("Chiffres").performClick()
         compose.onNodeWithText("Nuits blanches").performScrollTo().assertExists()
     }
 

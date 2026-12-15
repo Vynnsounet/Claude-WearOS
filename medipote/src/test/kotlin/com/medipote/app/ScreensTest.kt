@@ -755,6 +755,7 @@ class ScreensTest {
         compose.onNodeWithText("Noter une sieste").assertExists()
         // Today's nap under the night, and the stats apart from the night's figures.
         compose.onNodeWithText("Sieste · 14:10 · 25 min").assertExists()
+        compose.onNodeWithText("Chiffres").performClick()
         compose.onNodeWithText("😴 Siestes").assertExists()
         compose.onNodeWithText("Voir mes siestes").assertExists()
     }
@@ -942,7 +943,9 @@ class ScreensTest {
         val state = sleepState()
         render("sleep") { com.medipote.app.ui.sleep.SleepScreen(state, now, {}, {}) }
         compose.onNodeWithText("Nuit du 11 au 12 novembre").assertExists()
-        // Detailed figures and past nights are folded.
+        // Four short pages: tonight, figures, phases, advice. The figures have the detail folded.
+        compose.onNodeWithText("Chiffres").performClick()
+        snap("sleep_figures")
         compose.onNodeWithText("Voir mes nuits précédentes").assertExists()
         compose.onNodeWithText("Plus de détails").performScrollTo().performClick()
         compose.onNodeWithText("Réveils dans la nuit").assertExists()
@@ -961,7 +964,11 @@ class ScreensTest {
             })
         }
         render("sleep_phases") { com.medipote.app.ui.sleep.SleepScreen(phased, now, {}, {}) }
+        compose.onNodeWithText("Phases").performClick()
+        snap("sleep_phases_tab")
         compose.onNodeWithText("7 derniers jours", substring = true).assertExists()
+        compose.onNodeWithText("Conseils").performClick()
+        snap("sleep_advice_tab")
     }
 
     @Test
@@ -1023,7 +1030,11 @@ class ScreensTest {
     @Config(qualifiers = "w400dp-h2600dp-xhdpi")
     fun homeV13() {
         render("home_v13") { HomeScreen(richState(), today.atTime(12, 10), 0, 0, {}, {}, {}, {}, animate = false) }
+        // Many alerts at once: the first three show, the others wait one tap away.
+        compose.onNodeWithText("alerte", substring = true).assertExists()
+        compose.onNodeWithText("Voir les", substring = true).performClick()
         compose.onNodeWithText("Ordonnance à renouveler").assertExists()
+        compose.onNodeWithText("Voir moins").assertExists()
         compose.onNodeWithText("Mes mesures").assertExists()
         compose.onNodeWithText("🌱 Fleur").assertExists()
     }
@@ -2318,6 +2329,14 @@ class ScreensTest {
     }
 
     private fun save(name: String, bitmap: Bitmap) {
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A second picture of the same composition (after a tap on a tab, for instance). */
+    private fun snap(name: String) {
+        compose.waitForIdle()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

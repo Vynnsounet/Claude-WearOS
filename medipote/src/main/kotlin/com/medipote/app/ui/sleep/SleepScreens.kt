@@ -294,6 +294,8 @@ private fun nightSummary(n: SleepNight): String = buildString {
     )
 }
 
+private enum class SleepTab(val label: String) { NIGHT("Nuit"), FIGURES("Chiffres"), PHASES("Phases"), ADVICE("Conseils") }
+
 private enum class SleepPeriod(val days: Int, val label: String) { WEEK(7, "7 j"), MONTH(30, "30 j"), QUARTER(90, "90 j") }
 
 @Composable
@@ -315,13 +317,19 @@ fun SleepScreen(
 ) {
     val today = now.toLocalDate()
     var period by rememberSaveable { mutableStateOf(SleepPeriod.WEEK) }
+    var tab by rememberSaveable { mutableStateOf(SleepTab.NIGHT) }
     val report = remember(state.sleep, state.journal, state.settings.sleep, today, period) { Sleep.report(state, today, period.days) }
     val lastNight = state.sleep.firstOrNull { it.date == today }
 
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(tab) { scroll.scrollTo(0) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Four short pages instead of one long one: tonight, the figures, the phases, the advice.
+        PeriodSelector(SleepTab.entries.map { it to it.label }, tab, { tab = it })
+        if (tab == SleepTab.NIGHT) {
         // One calm card for the nights that are hard.
         Card(
             onClick = onNightHelp,
@@ -389,7 +397,12 @@ fun SleepScreen(
         else NapActions(onStart = onNapStart, onLog = onNapLog)
         Naps.on(state, today).forEach { NapLine(it) { onOpenNap(it) } }
 
-        PeriodSelector(SleepPeriod.entries.map { it to it.label }, period, { period = it })
+        if (lastNight != null) {
+            TextButton(onClick = onLog, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Noter une autre nuit") }
+        }
+        }
+        if (tab == SleepTab.FIGURES) {
+            PeriodSelector(SleepPeriod.entries.map { it to it.label }, period, { period = it })
 
         if (report.count == 0) {
             StatCard("Pas encore de nuit sur cette période") {
@@ -401,12 +414,8 @@ fun SleepScreen(
             }
             NapsCard(report)
         } else {
-            // The essentials first; the detailed figures and past nights one tap away.
             SleepTiles(report, more = false)
             NapsCard(report)
-            InsightsCard(report.insights)
-            SleepPhasesStats(state, today)
-            com.medipote.app.ui.understand.AdviceCard("🌙  Pour mieux dormir, d'après tes nuits", remember(state.sleep, state.settings.sleep, today) { com.medipote.app.domain.Understand.sleepAdvice(state, today) })
             DurationChart(report, today)
             com.medipote.app.ui.components.MoreOptions(
                 "Horaires, efficacité, réveils, causes",
@@ -453,9 +462,31 @@ fun SleepScreen(
                     }
                 }
             }
+        
         }
-        if (lastNight != null) {
-            TextButton(onClick = onLog, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Noter une autre nuit") }
+        }
+        if (tab == SleepTab.PHASES) {
+            if (state.sleep.none { it.phased }) {
+                StatCard("Pas encore de phases") {
+                    Text(
+                        "Les phases (léger, profond, paradoxal) viennent de ta montre, ou tu peux les noter dans le formulaire d'une nuit, à la main ou depuis une capture d'écran.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            SleepPhasesStats(state, today)
+        }
+        if (tab == SleepTab.ADVICE) {
+        PeriodSelector(SleepPeriod.entries.map { it to it.label }, period, { period = it })
+            if (report.count == 0) {
+                StatCard("Pas encore de conseils") {
+                    Text("Note quelques nuits pour voir ici ce qu'on remarque et des idées pour mieux dormir.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+            InsightsCard(report.insights)
+            com.medipote.app.ui.understand.AdviceCard("🌙  Pour mieux dormir, d'après tes nuits", remember(state.sleep, state.settings.sleep, today) { com.medipote.app.domain.Understand.sleepAdvice(state, today) })
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
