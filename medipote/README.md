@@ -913,3 +913,7 @@ L'import de Health Connect reprend chaque mesure de pouls (une par minute au plu
 ## Noter une nuit oubliée (1.62)
 
 Sommeil › Nuit › « Les derniers jours » : toucher un jour pour noter sa nuit ou la corriger. Dans le formulaire, le jour du réveil peut être n'importe quel jour passé.
+
+## Pouls : une moyenne par heure (1.63)
+
+Retour à une mesure de pouls par heure (la moyenne), au lieu d'une par minute. Les mesures par minute de la 1.61 sont converties à la première lecture.

@@ -1032,3 +1032,10 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - dans le formulaire d'une nuit, le jour du réveil se choisit librement dans le passé ; si ce jour a déjà une nuit, un bouton « Ouvrir la nuit déjà notée ce jour-là » permet de la corriger au lieu de la remplacer sans le voir ;
 - les nuits plus anciennes se corrigent depuis Chiffres › « Voir mes nuits précédentes » ; les siestes ont déjà leur choix du jour ;
 - le bonus de points reste réservé à la nuit notée le jour même.
+
+### 1.63.0 — retour à une mesure de pouls moyennée par heure
+
+- le pouls de la montre est de nouveau repris à raison d'une mesure par heure (la moyenne de l'heure), comme avant la 1.61 ;
+- au premier import après la mise à jour, la semaine est relue, et les mesures minute par minute enregistrées par la 1.61 (quel que soit leur âge) sont remplacées par la moyenne de leur heure ; rien de ce que tu as saisi toi-même n'est touché ;
+- une heure relue plus tard avec davantage de mesures reçoit sa nouvelle moyenne (l'heure en cours n'est plus figée sur sa première lecture) ;
+- conservé de la 1.61 : le pouls lu par la montre n'est pas jugé comme un pouls « au repos » et ne déclenche pas l'alerte « pouls inhabituel » ; les graphiques longs sont résumés par heure.

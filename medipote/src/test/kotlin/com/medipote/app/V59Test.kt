@@ -70,38 +70,36 @@ class V59Test {
     private val utc = java.time.ZoneOffset.UTC
     private fun at(h: Int, m: Int, sec: Int = 0) = today.atTime(h, m, sec).toInstant(utc)
 
-    @Test fun everyHeartRateReadingIsKept_oneAtMostPerMinute() {
-        val samples = listOf(
-            at(8, 0, 5) to 70L, at(8, 0, 40) to 74L, // same minute: 72
-            at(8, 1, 10) to 80L, at(8, 2, 0) to 90L, at(8, 3, 0) to 900L, // not a heart rate
-        )
-        val r = com.medipote.app.domain.HealthImport.heartRateReadings(samples)
-        assertEquals(listOf(72.0, 80.0, 90.0), r.map { it.value })
-        assertEquals(3, r.map { it.id }.distinct().size)
+    private fun minuteReading(i: Int, value: Double) =
+        com.medipote.app.data.Measurement("hc-hr2-$i", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 0).plusMinutes(i.toLong()), value, notes = "Health Connect")
+
+    @Test fun heartRateIsOneAverageAnHour() {
+        val samples = (0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 70L + it % 2 * 10 } // 8 h and 9 h: 75 each
+        val r = com.medipote.app.domain.HealthImport.heartRateBlocks(samples, utc)
+        assertEquals(listOf(75.0, 75.0), r.map { it.value })
+        assertTrue(r.all { it.id.startsWith("hc-hr1-") })
     }
 
-    @Test fun minuteReadingsReplaceHourlyOnesAndAreNotAddedTwice() {
-        val hourly = com.medipote.app.data.Measurement("hc-hr1-1", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 30), 75.0, notes = "Health Connect")
+    @Test fun theMinuteReadingsOfVersion161BecomeHourlyAverages() {
         val mine = com.medipote.app.data.Measurement("mine", com.medipote.app.data.MeasureType.HEART_RATE, today.atTime(8, 15), 66.0)
-        val minute = com.medipote.app.domain.HealthImport.heartRateReadings((0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 70L + it % 5 })
-        val (merged, added) = com.medipote.app.domain.HealthImport.merge(AppState(measurements = listOf(hourly, mine)), minute, utc)
-        assertEquals(120, added)
-        assertTrue(merged.measurements.none { it.id == "hc-hr1-1" })
-        assertTrue(merged.measurements.any { it.id == "mine" })
-        assertEquals(0, com.medipote.app.domain.HealthImport.merge(merged, minute, utc).second)
-        // newest first
-        assertTrue(merged.measurements.zipWithNext().all { (a, b) -> !a.at.isBefore(b.at) })
+        val state = AppState(measurements = (0 until 120).map { minuteReading(it, 60.0 + it % 2 * 10) } + mine)
+        val hourly = com.medipote.app.domain.HealthImport.hourlyHeartRate(state)
+        assertEquals(3, hourly.measurements.size) // two hours + the one typed by hand
+        assertTrue(hourly.measurements.filter { it.id != "mine" }.all { it.id.startsWith("hc-hr1-") && it.value == 65.0 })
+        // The same hours read again from Health Connect land on the same ids: nothing is doubled.
+        val reread = com.medipote.app.domain.HealthImport.heartRateBlocks((0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 60L + it % 2 * 10 }, utc)
+        assertEquals(0, com.medipote.app.domain.HealthImport.merge(hourly, reread, utc).second)
     }
 
-    @Test fun oldMinuteReadingsBecomeHourlyAverages() {
-        val old = (0 until 120).map { at(8, 0).plusSeconds(it * 60L) to 60L + it % 2 * 10 }
-        val (merged, _) = com.medipote.app.domain.HealthImport.merge(AppState(), com.medipote.app.domain.HealthImport.heartRateReadings(old), utc)
-        val later = today.plusDays(30).atTime(12, 0)
-        val compact = com.medipote.app.domain.HealthImport.compactHeartRate(merged, later)
-        assertEquals(2, compact.measurements.size) // two hours
-        assertTrue(compact.measurements.all { it.id.startsWith("hc-hr1-") && it.value == 65.0 })
-        // Recent readings stay as they are.
-        assertEquals(120, com.medipote.app.domain.HealthImport.compactHeartRate(merged, today.atTime(23, 0)).measurements.size)
+    @Test fun anHourReadAgainWithMoreSamplesGetsItsNewAverage() {
+        val first = com.medipote.app.domain.HealthImport.heartRateBlocks(listOf(at(8, 5) to 60L, at(8, 10) to 60L), utc)
+        val (once, n) = com.medipote.app.domain.HealthImport.merge(AppState(), first, utc)
+        assertEquals(1, n)
+        val later = com.medipote.app.domain.HealthImport.heartRateBlocks(listOf(at(8, 5) to 60L, at(8, 10) to 60L, at(8, 50) to 90L, at(8, 55) to 90L), utc)
+        val (twice, added) = com.medipote.app.domain.HealthImport.merge(once, later, utc)
+        assertEquals(0, added) // not a new measure
+        assertEquals(1, twice.measurements.size)
+        assertEquals(75.0, twice.measurements.single().value, 0.0)
     }
 
     @Test fun aWatchPulseIsNotJudgedAsARestingPulseNorRaisesAConcern() {

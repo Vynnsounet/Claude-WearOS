@@ -36,27 +36,12 @@ data class HcStage(val type: com.medipote.app.data.SleepStageType, val start: In
 /** Turns what the watch's health app shared with Health Connect into measurements. Pure: no Android here. */
 object HealthImport {
     const val NOTE = "Health Connect"
-    /** Heart rate arrives by the thousand: every reading is kept, at most one per minute (the average of that minute). */
+    /** Heart rate arrives by the thousand: it is kept as one measure per hour, the average of that hour. */
     private const val OLD_HEART_PREFIX = "hc-hr-"
     private const val HOURLY_PREFIX = "hc-hr1-"
+    /** Version 1.61 kept one reading per minute (ids "hc-hr2-…"); they are turned back into hourly averages. */
     private const val MINUTE_PREFIX = "hc-hr2-"
 
-    /** Minute-by-minute detail is kept for this many days; older readings are kept as the average of each hour. */
-    const val DETAIL_DAYS = 14L
-
-    fun heartRateReadings(samples: List<Pair<Instant, Long>>): List<HcReading> =
-        samples
-            .filter { (_, bpm) -> bpm in MeasureType.HEART_RATE.min.toLong()..MeasureType.HEART_RATE.max.toLong() }
-            .groupBy { (time, _) -> Math.floorDiv(time.epochSecond, 60L) }
-            .map { (minute, group) ->
-                HcReading(
-                    MeasureType.HEART_RATE, "$MINUTE_PREFIX$minute", group.maxOf { it.first },
-                    Math.round(group.map { it.second }.average()).toDouble(),
-                )
-            }
-            .sortedBy { it.at }
-
-    /** Hourly averages (used for the older readings, and by earlier versions). */
     fun heartRateBlocks(samples: List<Pair<Instant, Long>>, zone: ZoneId): List<HcReading> {
         val block = 3600L
         return samples
@@ -72,20 +57,17 @@ object HealthImport {
             .sortedBy { it.at }
     }
 
-    private fun isImportedHeart(m: Measurement) = m.type == MeasureType.HEART_RATE && m.notes == NOTE
-
-    /** Readings older than [DETAIL_DAYS] days are replaced by the average of each hour, so the data never grows without end. */
-    fun compactHeartRate(state: AppState, now: LocalDateTime): AppState {
-        val limit = now.minusDays(DETAIL_DAYS)
-        val old = state.measurements.filter { isImportedHeart(it) && it.id.startsWith(MINUTE_PREFIX) && it.at.isBefore(limit) }
-        if (old.isEmpty()) return state
-        val hourly = old.groupBy { it.at.truncatedTo(java.time.temporal.ChronoUnit.HOURS) }.map { (hour, group) ->
+    /** The per-minute readings of version 1.61, of any age, become one average per hour (the same ids as a read of the hour). */
+    fun hourlyHeartRate(state: AppState): AppState {
+        val minutes = state.measurements.filter { it.type == MeasureType.HEART_RATE && it.notes == NOTE && it.id.startsWith(MINUTE_PREFIX) }
+        if (minutes.isEmpty()) return state
+        val hourly = minutes.groupBy { it.at.truncatedTo(java.time.temporal.ChronoUnit.HOURS) }.map { (hour, group) ->
             Measurement(
                 "$HOURLY_PREFIX${hour.toEpochSecond(ZoneOffset.UTC) / 3600}", MeasureType.HEART_RATE, group.maxOf { it.at },
                 Math.round(group.map { it.value }.average()).toDouble(), notes = NOTE,
             )
         }
-        val gone = old.map { it.id }.toHashSet()
+        val gone = minutes.map { it.id }.toHashSet()
         val existing = state.measurements.filterNot { it.id in gone }
         val have = existing.map { it.id }.toHashSet()
         return state.copy(measurements = (existing + hourly.filter { it.id !in have }).sortedByDescending { it.at })
@@ -93,18 +75,25 @@ object HealthImport {
 
     /** Adds the readings that are new, switches their measure on in the app, and returns how many were added. */
     fun merge(state: AppState, readings: List<HcReading>, zone: ZoneId): Pair<AppState, Int> {
-        // Minute readings replace the hourly and 4-hour ones of earlier versions, over the period they cover.
-        val hearts = readings.filter { it.type == MeasureType.HEART_RATE && it.id.startsWith(MINUTE_PREFIX) }
+        // Hourly averages replace the 4-hour ones of earlier versions and the per-minute ones of 1.61, over the period they cover.
+        val hearts = readings.filter { it.type == MeasureType.HEART_RATE && it.id.startsWith(HOURLY_PREFIX) }
         val from = hearts.minOfOrNull { LocalDateTime.ofInstant(it.at, zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS) }
-        val cleaned = if (from == null) state else state.copy(
+        val dropped = if (from == null) state else state.copy(
             measurements = state.measurements.filterNot {
-                (it.id.startsWith(OLD_HEART_PREFIX) || it.id.startsWith(HOURLY_PREFIX)) && !it.at.isBefore(from)
+                (it.id.startsWith(OLD_HEART_PREFIX) || it.id.startsWith(MINUTE_PREFIX)) && !it.at.isBefore(from)
             },
+        )
+        // An hour read again with more samples (the current hour, earlier) gets its new average.
+        val newer = hearts.associateBy { it.id }
+        val cleaned = if (newer.isEmpty()) dropped else dropped.copy(
+            measurements = dropped.measurements.map { m ->
+                val r = newer[m.id]
+                if (r != null && m.value != r.value) m.copy(value = r.value, at = LocalDateTime.ofInstant(r.at, zone)) else m
+            }.sortedByDescending { it.at },
         )
         val known = cleaned.measurements.map { it.id }.toHashSet()
         val fresh = readings.filter { it.id !in known && valid(it) }.distinctBy { it.id }
         if (fresh.isEmpty()) return cleaned to 0
-        // One pass, one sort: thousands of readings must not cost thousands of sorts.
         val added = fresh.map { r ->
             val scale = Math.pow(10.0, r.type.decimals.toDouble())
             Measurement(

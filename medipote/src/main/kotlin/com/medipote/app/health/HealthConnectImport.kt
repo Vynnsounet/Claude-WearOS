@@ -39,7 +39,7 @@ object HealthConnectImport {
     private const val KEY_LAST = "last_import"
     private const val KEY_STATUS = "status"
     private const val KEY_STAGES = "sleep_stages_v1"
-    private const val KEY_HEART = "heart_minute_v1"
+    private const val KEY_HEART = "heart_hourly_v2"
     private const val MAX_DAYS = 7L
     private const val MAX_PER_KIND = 200
     private const val MAX_HEART_RECORDS = 30000
@@ -125,7 +125,7 @@ object HealthConnectImport {
             val (withNights, k) = HealthImport.mergeSleep(withMeasures, sessions, zone)
             added = n
             nights = k
-            HealthImport.compactHeartRate(withNights, repo.now())
+            HealthImport.hourlyHeartRate(withNights)
         }
         repo.flush()
         prefs(app).edit { putLong(KEY_LAST, now.toEpochMilli()).putBoolean(KEY_STAGES, true).putBoolean(KEY_HEART, true) }
@@ -196,8 +196,8 @@ object HealthConnectImport {
             token = response.pageToken
         } while (token != null && records.size < if (kind == HeartRateRecord::class) MAX_HEART_RECORDS else MAX_PER_KIND * 10)
         return when (kind) {
-            HeartRateRecord::class -> HealthImport.heartRateReadings(
-                records.filterIsInstance<HeartRateRecord>().flatMap { r -> r.samples.map { it.time to it.beatsPerMinute } },
+            HeartRateRecord::class -> HealthImport.heartRateBlocks(
+                records.filterIsInstance<HeartRateRecord>().flatMap { r -> r.samples.map { it.time to it.beatsPerMinute } }, zone,
             )
             OxygenSaturationRecord::class -> records.filterIsInstance<OxygenSaturationRecord>().takeLast(MAX_PER_KIND).map {
                 HcReading(MeasureType.OXYGEN, "hc-spo2-${it.metadata.id}", it.time, it.percentage.value)
