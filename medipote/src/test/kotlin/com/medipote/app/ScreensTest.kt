@@ -991,7 +991,9 @@ class ScreensTest {
         val night = state.sleep.first { it.awakenings.size >= 2 }
         render("sleep_editor") { com.medipote.app.ui.sleep.SleepEditorScreen(state, night, night.date, today, {}, {}, {}) }
         compose.onNodeWithText("Ajouter un réveil").assertExists()
-        compose.onAllNodes(androidx.compose.ui.test.hasText("Vers", substring = true)).assertCountEquals(night.awakenings.size)
+        // Each awakening shows when it began and when sleep started again.
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Réveillé·e à", substring = true)).assertCountEquals(night.awakenings.size)
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Recouché·e à", substring = true)).assertCountEquals(night.awakenings.size)
     }
 
     @Test

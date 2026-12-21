@@ -781,10 +781,6 @@ private fun NightRow(n: SleepNight, goal: Int, naps: Int = 0, onClick: () -> Uni
 
 private data class AwakeningDraft(val minuteOfDay: Int, val minutes: Int, val reason: String)
 
-private fun step(options: List<Int>, value: Int, up: Boolean): Int {
-    val i = options.indexOfFirst { it >= value }.let { if (it < 0) options.lastIndex else it }
-    return if (up) options[(i + 1).coerceAtMost(options.lastIndex)] else options[(i - 1).coerceAtLeast(0)]
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -945,12 +941,13 @@ fun SleepEditorScreen(
                 Text("${awakenings.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!blank && awakenings.isEmpty()) {
-                Text("Aucun réveil : une nuit d'une traite. Sinon, ajoute chaque réveil avec son heure et sa durée.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Aucun réveil : une nuit d'une traite. Sinon, ajoute chaque réveil avec l'heure à laquelle tu t'es réveillé·e et celle à laquelle tu t'es recouché·e.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!blank) awakenings.forEachIndexed { i, a ->
                 AwakeningCard(
                     a,
                     onTime = { picking = "a$i" to a.minuteOfDay },
+                    onEndTime = { picking = "e$i" to (a.minuteOfDay + a.minutes) % (24 * 60) },
                     onChange = { awakenings[i] = it },
                     onRemove = { awakenings.removeAt(i) },
                 )
@@ -1013,7 +1010,7 @@ fun SleepEditorScreen(
     picking?.let { (what, minute) ->
         TimePickerModal(
             minuteOfDay = minute,
-            title = when (what) { "bed" -> "Heure du coucher"; "wake" -> "Heure du réveil"; "onset" -> "Heure à laquelle tu t'es endormi·e"; else -> "Heure du réveil nocturne" },
+            title = when (what) { "bed" -> "Heure du coucher"; "wake" -> "Heure du réveil"; "onset" -> "Heure à laquelle tu t'es endormi·e"; else -> if (what.startsWith("e")) "Heure à laquelle tu t'es recouché·e" else "Heure du réveil nocturne" },
             onDismiss = { picking = null },
         ) { m ->
             when {
@@ -1025,6 +1022,10 @@ fun SleepEditorScreen(
                     blank = false
                     latency = updated.latencyMinutes
                     wakeMinute = Sleep.minuteOf(updated.wakeTime)
+                }
+                // The time sleep started again: the length of the awakening follows (past midnight too).
+                what.startsWith("e") -> what.drop(1).toIntOrNull()?.let { i ->
+                    awakenings.getOrNull(i)?.let { a -> awakenings[i] = a.copy(minutes = Sleep.awakeningMinutes(a.minuteOfDay, m)) }
                 }
                 else -> what.drop(1).toIntOrNull()?.let { i -> awakenings.getOrNull(i)?.let { awakenings[i] = it.copy(minuteOfDay = m) } }
             }
@@ -1127,22 +1128,32 @@ private fun TimeCard(label: String, minute: Int, icon: ImageVector, modifier: Mo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AwakeningCard(a: AwakeningDraft, onTime: () -> Unit, onChange: (AwakeningDraft) -> Unit, onRemove: () -> Unit) {
+private fun AwakeningCard(a: AwakeningDraft, onTime: () -> Unit, onEndTime: () -> Unit, onChange: (AwakeningDraft) -> Unit, onRemove: () -> Unit) {
+    val end = (a.minuteOfDay + a.minutes) % (24 * 60)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Exactly when the night was interrupted, and exactly when sleep started again.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onTime) {
-                    Text("Vers %02d:%02d".format(a.minuteOfDay / 60, a.minuteOfDay % 60), style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(Modifier.weight(1f))
-                FilledTonalIconButton(onClick = { onChange(a.copy(minutes = step(Sleep.DURATION_OPTIONS, a.minutes, false))) }, enabled = a.minutes > Sleep.DURATION_OPTIONS.first(), modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.Remove, "Plus court", Modifier.size(18.dp))
-                }
-                Text(Sleep.format(a.minutes), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp))
-                FilledTonalIconButton(onClick = { onChange(a.copy(minutes = step(Sleep.DURATION_OPTIONS, a.minutes, true))) }, enabled = a.minutes < Sleep.DURATION_OPTIONS.last(), modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.Add, "Plus long", Modifier.size(18.dp))
+                Column(Modifier.weight(1f)) {
+                    TextButton(onClick = onTime) {
+                        Text("Réveillé·e à %02d:%02d".format(a.minuteOfDay / 60, a.minuteOfDay % 60), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                    }
+                    TextButton(onClick = onEndTime) {
+                        Text("Recouché·e à %02d:%02d".format(end / 60, end % 60), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                    }
                 }
                 IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, "Retirer ce réveil") }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
+                Text("Éveil de ${Sleep.format(a.minutes)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                FilledTonalIconButton(onClick = { onChange(a.copy(minutes = (a.minutes - 1).coerceAtLeast(1))) }, enabled = a.minutes > 1, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Remove, "1 minute de moins", Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalIconButton(onClick = { onChange(a.copy(minutes = (a.minutes + 1).coerceAtMost(12 * 60))) }, enabled = a.minutes < 12 * 60, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Add, "1 minute de plus", Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(12.dp))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(end = 8.dp)) {
                 Sleep.AWAKENING_REASONS.forEach { r ->

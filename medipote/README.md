@@ -917,3 +917,7 @@ Sommeil › Nuit › « Les derniers jours » : toucher un jour pour noter sa nu
 ## Pouls : une moyenne par heure (1.63)
 
 Retour à une mesure de pouls par heure (la moyenne), au lieu d'une par minute. Les mesures par minute de la 1.61 sont converties à la première lecture.
+
+## Réveils précis (1.64)
+
+Un réveil nocturne se note avec « Réveillé·e à » et « Recouché·e à » (à la minute) ; la durée en découle.

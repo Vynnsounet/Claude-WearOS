@@ -117,4 +117,10 @@ class V59Test {
         assertTrue(thin.size <= 40)
         assertEquals(many.take(50), com.medipote.app.domain.Measures.forChart(many.take(50)))
     }
+
+    @Test fun anAwakeningLastsFromTheWakeUpToTheTimeSleepStartedAgain() {
+        assertEquals(17, com.medipote.app.domain.Sleep.awakeningMinutes(3 * 60 + 12, 3 * 60 + 29))
+        assertEquals(30, com.medipote.app.domain.Sleep.awakeningMinutes(23 * 60 + 50, 20)) // past midnight
+        assertEquals(1, com.medipote.app.domain.Sleep.awakeningMinutes(3 * 60, 3 * 60)) // never zero
+    }
 }

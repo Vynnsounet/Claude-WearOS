@@ -1039,3 +1039,10 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - au premier import après la mise à jour, la semaine est relue, et les mesures minute par minute enregistrées par la 1.61 (quel que soit leur âge) sont remplacées par la moyenne de leur heure ; rien de ce que tu as saisi toi-même n'est touché ;
 - une heure relue plus tard avec davantage de mesures reçoit sa nouvelle moyenne (l'heure en cours n'est plus figée sur sa première lecture) ;
 - conservé de la 1.61 : le pouls lu par la montre n'est pas jugé comme un pouls « au repos » et ne déclenche pas l'alerte « pouls inhabituel » ; les graphiques longs sont résumés par heure.
+
+### 1.64.0 — réveils de la nuit précis : heure du réveil et heure du recouchage
+
+- chaque réveil de la nuit se note avec l'heure exacte à laquelle on s'est réveillé·e et l'heure exacte à laquelle on s'est recouché·e (sélecteur d'heure à la minute) ;
+- la durée de l'éveil en découle (même au-delà de minuit) et peut être ajustée d'une minute avec − et + ; avant : des durées par paliers (5, 10, 15, 20, 30, 45 min…) ;
+- le format enregistré ne change pas (heure du réveil + durée) : les nuits déjà notées et la sauvegarde restent lisibles ;
+- déplacer l'heure du réveil déplace tout l'éveil (la durée est conservée).

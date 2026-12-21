@@ -73,7 +73,6 @@ object Sleep {
     val PLEASANT_LABELS = listOf("Très désagréable", "Désagréable", "Ni l'un ni l'autre", "Agréable", "Très agréable")
     val FACES = listOf("😫", "🙁", "😐", "🙂", "😄")
     val LATENCY_OPTIONS = listOf(0, 5, 10, 15, 20, 30, 45, 60, 90, 120)
-    val DURATION_OPTIONS = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120, 180)
 
     /** "7 h 05", "45 min". */
     fun format(minutes: Int): String {
@@ -86,6 +85,9 @@ object Sleep {
     }
 
     fun minuteOf(t: LocalDateTime) = t.hour * 60 + t.minute
+
+    /** Length of an awakening from the minute of the day it began to the minute sleep started again (past midnight too; at least 1 minute). */
+    fun awakeningMinutes(startMinute: Int, endMinute: Int): Int = Math.floorMod(endMinute - startMinute, 24 * 60).coerceAtLeast(1)
 
     /**
      * Bedtime for the night ending on [date] at [wakeMinute]: the latest such clock time before waking up, whatever the length
