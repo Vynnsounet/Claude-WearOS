@@ -123,4 +123,46 @@ class V59Test {
         assertEquals(30, com.medipote.app.domain.Sleep.awakeningMinutes(23 * 60 + 50, 20)) // past midnight
         assertEquals(1, com.medipote.app.domain.Sleep.awakeningMinutes(3 * 60, 3 * 60)) // never zero
     }
+
+    @Test fun everyBreathingTechniqueHasAGoalARhythmAndAShortSessionLength() {
+        val all = com.medipote.app.domain.Breathing.TECHNIQUES
+        assertEquals(all.size, all.map { it.id }.distinct().size)
+        assertTrue(all.all { it.pattern.cycleMillis in 4_000..30_000 && it.defaultMinutes in com.medipote.app.domain.Breathing.MINUTES })
+        // Every goal has something to offer.
+        assertTrue(com.medipote.app.domain.BreathGoal.entries.all { com.medipote.app.domain.Breathing.forGoal(it).isNotEmpty() })
+        // Holding one's breath always comes with its caution; the breathless one tells when to call the 15.
+        assertTrue(all.filter { it.pattern.holds }.all { !it.caution.isNullOrBlank() })
+        assertTrue(com.medipote.app.domain.Breathing.technique("pursed")!!.caution!!.contains("15"))
+        assertNull(com.medipote.app.domain.Breathing.technique("nope"))
+    }
+
+    @Test fun theSighHasAShortSecondBreathInAndTheCircleKeepsGrowing() {
+        val sigh = com.medipote.app.domain.Breathing.technique("sigh")!!.pattern
+        assertEquals(9_000L, sigh.cycleMillis)
+        assertEquals(com.medipote.app.domain.BreathPhase.INHALE, sigh.at(0).phase)
+        assertEquals(com.medipote.app.domain.BreathPhase.TOP_UP, sigh.at(2_500).phase)
+        assertEquals(com.medipote.app.domain.BreathPhase.EXHALE, sigh.at(3_500).phase)
+        // Empty at the start, 85 % after the first breath, full after the second, empty again after the breath out.
+        fun fill(ms: Long) = com.medipote.app.domain.Breathing.fill(sigh, sigh.at(ms))
+        assertEquals(0.55f, fill(0), 0.01f)
+        assertEquals(0.85f, fill(1_999), 0.02f)
+        assertEquals(1f, fill(2_999), 0.02f)
+        assertEquals(0.55f, fill(8_999), 0.02f)
+        assertTrue(fill(1_000) in 0.55f..0.85f)
+    }
+
+    @Test fun anyTechniqueEndsEmptyAndStartsEmpty() {
+        for (t in com.medipote.app.domain.Breathing.TECHNIQUES) {
+            val p = t.pattern
+            assertEquals(0.55f, com.medipote.app.domain.Breathing.fill(p, p.at(0)), 0.01f)
+            assertEquals(0.55f, com.medipote.app.domain.Breathing.fill(p, p.at(p.cycleMillis - 1)), 0.03f)
+        }
+    }
+
+    @Test fun afterASessionTheWordsAreGentle_andTheBreathlessOnesKnowWhenToCall() {
+        val pursed = com.medipote.app.domain.Breathing.technique("pursed")!!
+        val calm = com.medipote.app.domain.Breathing.technique("calm")!!
+        assertTrue(com.medipote.app.domain.Breathing.afterWords(pursed, com.medipote.app.domain.Breathing.Feeling.NOT_YET).contains("15"))
+        assertTrue(!com.medipote.app.domain.Breathing.afterWords(calm, com.medipote.app.domain.Breathing.Feeling.NOT_YET).contains("15"))
+    }
 }

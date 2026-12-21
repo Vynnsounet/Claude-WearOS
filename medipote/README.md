@@ -921,3 +921,7 @@ Retour à une mesure de pouls par heure (la moyenne), au lieu d'une par minute. 
 ## Réveils précis (1.64)
 
 Un réveil nocturne se note avec « Réveillé·e à » et « Recouché·e à » (à la minute) ; la durée en découle.
+
+## Respirer (1.65)
+
+Page « Respirer » : six buts, huit façons de respirer, un cercle qui guide le rythme (durée au choix, vibrations, mode sombre pour dormir). Accès : accueil, bouton « + », Suivi › Esprit, recherche.

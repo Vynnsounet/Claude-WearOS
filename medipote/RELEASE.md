@@ -1046,3 +1046,17 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - la durée de l'éveil en découle (même au-delà de minuit) et peut être ajustée d'une minute avec − et + ; avant : des durées par paliers (5, 10, 15, 20, 30, 45 min…) ;
 - le format enregistré ne change pas (heure du réveil + durée) : les nuits déjà notées et la sauvegarde restent lisibles ;
 - déplacer l'heure du réveil déplace tout l'éveil (la durée est conservée).
+
+### 1.65.0 — Respirer : plusieurs façons de respirer, avec un cercle qui guide le rythme
+
+- une vraie page « Respirer », par but : **me calmer** (soupir apaisant : deux inspirations puis une longue expiration ; apaisante 4-6), **me détendre** (cohérence cardiaque 5-5),
+  **m'endormir** (souffle qui s'allonge 4-8 ; 4-7-8), **me concentrer** (carrée 4-4-4-4), **douleur ou nausée** (respiration du ventre), **souffle court** (lèvres pincées) ;
+- chaque façon : le rythme, comment la faire, la durée (1, 3, 5 ou 10 minutes), puis « Commencer » ;
+- la séance : un cercle qui se gonfle et se vide au rythme (mouvement adouci), le nom de la phase et les secondes, un anneau pour le temps restant, vibration douce à chaque phase et à la fin,
+  écran qui reste allumé ; pour le sommeil : écran sombre et tamisé ; si les animations du téléphone sont coupées, le cercle ne bouge pas et les mots et les secondes portent le rythme ;
+- à la fin : « comment te sens-tu ? » (plus calme, pareil, pas encore) avec un mot doux, sans score ni série ; « Ça ne va pas : de l'aide » si ça ne passe pas ;
+- précautions : les rythmes avec une pause poumons pleins ou vides rappellent qu'ils sont déconseillés en cas de grossesse, de maladie du cœur ou des poumons (avec une version sans pause) ;
+  « lèvres pincées » dit d'appeler le 15 si l'essoufflement est nouveau ou fort ; ce ne sont pas des soins ;
+- accès : bouton « Respirer un moment » sur l'accueil (toujours là, même en Accueil simple et du moment), « Respirer » dans le bouton « + », Suivi › Esprit › Respirer, et la recherche ;
+  « Ça ne va pas » et « Nuit difficile » lancent directement la séance (apaisante, ou souffle qui s'allonge pour la nuit) ;
+- l'ancien écran « Respirer » de « Ça ne va pas » est remplacé par celui-ci ; non testé sur appareil (vibrations et rythme à juger à la main).

@@ -70,7 +70,7 @@ object AppSearch {
         SearchEntry("note_day", "📝", "Noter ma journée", "Accueil", listOf("noter", "journée", "humeur", "forme", "eau", "nuit", "soirée", "tout noter", "fin de journée", "bilan du jour"), go("note_day")),
         // ── Aide quand ça ne va pas ──
         SearchEntry("support", "❤️", "Ça ne va pas", "Le cœur en haut de l'écran", listOf("aide", "soutien", "urgence", "détresse", "3114", "suicide", "idées noires", "mal", "à l'aide", "personnes de confiance"), go("support")),
-        SearchEntry("breathe", "🌬️", "Respirer", "Ça ne va pas", listOf("respiration", "calmer", "cohérence cardiaque", "souffle", "stress"), go("support_breathe")),
+        SearchEntry("breathe", "🌬️", "Respirer", "Suivi › Esprit", listOf("respiration", "calmer", "cohérence cardiaque", "souffle", "stress", "soupir", "4-7-8", "carrée", "ventre", "lèvres pincées", "endormir", "anxiété", "essoufflement"), go("breathe")),
         SearchEntry("ground", "🖐️", "Me poser (5-4-3-2-1)", "Ça ne va pas", listOf("ancrage", "5 4 3 2 1", "panique", "calmer"), go("support_ground")),
         SearchEntry("thoughts", "✍️", "Vider ma tête", "Ça ne va pas", listOf("pensées", "écrire", "ruminer", "inquiétudes"), go("support_thoughts")),
         SearchEntry("comfort", "🧸", "Ma boîte à réconfort", "Ça ne va pas", listOf("réconfort", "ce qui me fait du bien"), go("support_comfort")),

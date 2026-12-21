@@ -8,18 +8,23 @@ import java.time.LocalDateTime
 /** A number to call when it is too heavy. */
 data class HelpLine(val number: String, val name: String, val detail: String)
 
-enum class BreathPhase(val label: String) { INHALE("Inspire"), HOLD_IN("Retiens"), EXHALE("Expire"), HOLD_OUT("Pause") }
+enum class BreathPhase(val label: String) { INHALE("Inspire"), TOP_UP("Encore un peu"), HOLD_IN("Retiens"), EXHALE("Expire"), HOLD_OUT("Pause") }
 
 /** Where the breathing is: which phase, how far along it (0..1), seconds left in it. */
 data class BreathState(val phase: BreathPhase, val progress: Float, val secondsLeft: Int)
 
 /** A way of breathing, in seconds per phase. The calming one breathes out longer than in. */
-data class BreathPattern(val id: String, val label: String, val detail: String, val inhale: Int, val holdIn: Int, val exhale: Int, val holdOut: Int) {
-    val cycleMillis: Long get() = (inhale + holdIn + exhale + holdOut) * 1000L
+data class BreathPattern(
+    val id: String, val label: String, val detail: String, val inhale: Int, val holdIn: Int, val exhale: Int, val holdOut: Int,
+    /** A short second breath in, right after the first one (the « physiological sigh »). */
+    val topUp: Int = 0,
+) {
+    val cycleMillis: Long get() = (inhale + topUp + holdIn + exhale + holdOut) * 1000L
+    val holds: Boolean get() = holdIn > 0 || holdOut > 0
 
     fun at(elapsedMillis: Long): BreathState {
         var t = Math.floorMod(elapsedMillis, cycleMillis)
-        for ((phase, seconds) in listOf(BreathPhase.INHALE to inhale, BreathPhase.HOLD_IN to holdIn, BreathPhase.EXHALE to exhale, BreathPhase.HOLD_OUT to holdOut)) {
+        for ((phase, seconds) in listOf(BreathPhase.INHALE to inhale, BreathPhase.TOP_UP to topUp, BreathPhase.HOLD_IN to holdIn, BreathPhase.EXHALE to exhale, BreathPhase.HOLD_OUT to holdOut)) {
             val length = seconds * 1000L
             if (length == 0L) continue
             if (t < length) return BreathState(phase, t.toFloat() / length, ((length - t + 999) / 1000).toInt())

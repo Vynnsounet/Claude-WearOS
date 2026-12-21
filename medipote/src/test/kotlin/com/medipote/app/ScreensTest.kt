@@ -840,9 +840,35 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "w400dp-h1100dp-xhdpi")
     fun breathingScreen() {
-        render("support_breathe") { com.medipote.app.ui.support.BreathingScreen(vibrate = false, onBack = {}, animate = false) }
+        render("support_breathe") { com.medipote.app.ui.breathing.BreatheScreen(vibrate = false, startWith = "calm", autoStart = true, onBack = {}, onSupport = {}, animate = false) }
         compose.onNodeWithText("Inspire").assertExists()
         compose.onNodeWithText("Apaisante").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h2400dp-xhdpi")
+    fun breathingPageChoosesByGoalThenStarts() {
+        render("breathe_choose") { com.medipote.app.ui.breathing.BreatheScreen(vibrate = false, startWith = null, autoStart = false, onBack = {}, onSupport = {}, animate = false) }
+        compose.onNodeWithText("Me calmer").assertExists()
+        compose.onNodeWithText("M'endormir").assertExists()
+        compose.onNodeWithText("Souffle court").assertExists()
+        compose.onNodeWithText("Soupir apaisant").performScrollTo().performClick()
+        // The way of breathing, its length, then the start.
+        compose.onNodeWithText("Combien de temps ?").assertExists()
+        compose.onNodeWithText("5 minutes").performClick()
+        snap("breathe_ready")
+        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Inspire").assertExists()
+        snap("breathe_run")
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    fun breathingForSleepIsDarkAndCalm() {
+        render("breathe_sleep", ThemeMode.LIGHT) { com.medipote.app.ui.breathing.BreatheScreen(vibrate = false, startWith = "sleep-soft", autoStart = true, onBack = {}, onSupport = {}, animate = false) }
+        compose.onNodeWithText("Souffle qui s'allonge").assertExists()
+        compose.onNodeWithText("Arrêter").performClick()
+        compose.onNodeWithText("Commencer").assertExists()
     }
 
     @Test
@@ -1026,6 +1052,16 @@ class ScreensTest {
             settings = base.settings.copy(measures = setOf(com.medipote.app.data.MeasureType.BLOOD_PRESSURE, com.medipote.app.data.MeasureType.WEIGHT)),
             game = base.game.copy(growth = 230),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h2600dp-xhdpi")
+    fun homeHasABreatheButtonWhateverTheLayout() {
+        var opened = 0
+        val simple = richState().let { st -> st.copy(settings = st.settings.copy(look = st.settings.look.simple())) }
+        render("home_breathe") { HomeScreen(simple, today.atTime(12, 10), 0, 0, {}, {}, {}, {}, animate = false, onOpenBreathe = { opened++ }) }
+        compose.onNodeWithText("Respirer un moment", substring = true).performClick()
+        org.junit.Assert.assertEquals(1, opened)
     }
 
     @Test

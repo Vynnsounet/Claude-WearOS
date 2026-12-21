@@ -43,6 +43,7 @@ data class QuickAddActions(
     val onAddPrnTreatment: () -> Unit = {},
     val onMood: (Int?) -> Unit = {},
     val onSleep: () -> Unit = {},
+    val onBreathe: () -> Unit = {},
     val onNapStart: () -> Unit = {},
     val onNapWake: () -> Unit = {},
     val onNapLog: () -> Unit = {},
@@ -103,6 +104,7 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                     Text("😊  Mon humeur", style = MaterialTheme.typography.titleMedium)
                     com.medipote.app.ui.motivation.FacePicker(entry.mental, "Humeur", { v -> done { actions.onMood(v) } })
                 }
+                QuickRow("🌬️", "Respirer un moment", "Se calmer, s'endormir, se concentrer", onClick = { done(actions.onBreathe) })
                 QuickRow("💊", "Un médicament « si besoin »", if (prn.isEmpty()) "En ajouter un" else null, more = prn.isNotEmpty()) {
                     if (prn.isEmpty()) done(actions.onAddPrnTreatment) else page = QuickPage.PRN
                 }

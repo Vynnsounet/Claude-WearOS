@@ -348,6 +348,7 @@ fun MediPoteApp(vm: AppViewModel) {
             onAddPrnTreatment = { nav.navigate("search") },
             onMood = vm::setMood,
             onSleep = { nav.navigate("sleep_log") },
+            onBreathe = { nav.navigate("breathe") },
             onNapStart = vm::startNap,
             onNapWake = wakeNap,
             onNapLog = { nav.navigate("nap_log") },
@@ -688,6 +689,7 @@ fun MediPoteApp(vm: AppViewModel) {
                         onNapWake = wakeNap,
                         onNapCancel = vm::cancelNap,
                         onOpenSupport = { nav.navigate("support") },
+                        onOpenBreathe = { nav.navigate("breathe") },
                         onOpenSoftDay = { nav.navigate("softday") },
                         quickAdd = quickActions,
                     )
@@ -749,6 +751,7 @@ fun MediPoteApp(vm: AppViewModel) {
                             HubSection("link:settings", "⚙️", "Réglages") { nav.navigate("profile") },
                         )
                         val mindSections = listOf(
+                            HubSection("link:breathe", "🌬️", "Respirer") { nav.navigate("breathe") },
                             HubSection("mieux:softday", "💛", "Journée douce"),
                             HubSection("mind:feel", "💭", "Ressenti et soutien"),
                             HubSection("stats:mind", "📊", "Mes chiffres"),
@@ -1223,7 +1226,7 @@ fun MediPoteApp(vm: AppViewModel) {
                             onTool = { tool ->
                                 nav.navigate(
                                     when (tool) {
-                                        com.medipote.app.domain.SleepTool.BREATHE -> "support_breathe"
+                                        com.medipote.app.domain.SleepTool.BREATHE -> "breathe?technique=sleep-soft&go=true"
                                         com.medipote.app.domain.SleepTool.RELAX -> "sleep_relax"
                                         com.medipote.app.domain.SleepTool.THOUGHTS -> "support_thoughts"
                                     },
@@ -1291,8 +1294,26 @@ fun MediPoteApp(vm: AppViewModel) {
                         tried = com.medipote.app.domain.Wellbeing.triedToday(state, today, "feel"),
                     )
                 }
+                // From « Ça ne va pas »: the calming breath starts at once.
                 composable("support_breathe") {
-                    com.medipote.app.ui.support.BreathingScreen(state.settings.support.vibrate, onBack = { nav.popBackStack() })
+                    com.medipote.app.ui.breathing.BreatheScreen(
+                        state.settings.support.vibrate, startWith = "calm", autoStart = true,
+                        onBack = { nav.popBackStack() }, onSupport = { nav.navigate("support") },
+                    )
+                }
+                // The breathing page: pick what you look for (or open a technique, and start it at once with go=true).
+                composable(
+                    "breathe?technique={technique}&go={go}",
+                    arguments = listOf(
+                        navArgument("technique") { type = NavType.StringType; nullable = true },
+                        navArgument("go") { type = NavType.BoolType; defaultValue = false },
+                    ),
+                ) { entry ->
+                    com.medipote.app.ui.breathing.BreatheScreen(
+                        state.settings.support.vibrate,
+                        startWith = entry.arguments?.getString("technique"), autoStart = entry.arguments?.getBoolean("go") == true,
+                        onBack = { nav.popBackStack() }, onSupport = { nav.navigate("support") },
+                    )
                 }
                 composable("support_ground") {
                     com.medipote.app.ui.support.GroundingScreen(

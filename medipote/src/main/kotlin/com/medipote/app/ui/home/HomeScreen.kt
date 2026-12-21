@@ -157,6 +157,8 @@ fun HomeScreen(
     onNapWake: () -> Unit = {},
     onNapCancel: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
+    /** The « Respirer » button, always in sight under the status line. */
+    onOpenBreathe: (() -> Unit)? = null,
     onOpenSearch: () -> Unit = {},
     onOpenShortcut: (String) -> Unit = {},
     onUnpin: (String) -> Unit = {},
@@ -454,6 +456,8 @@ fun HomeScreen(
         // The status line and the phrase of the day stay on top, then the companion, then the alerts.
         while (rest.firstOrNull() in setOf(HomeSection.STATUS, HomeSection.PHRASE)) block(rest.removeAt(0))?.let(::add)
         if (rest.firstOrNull() == HomeSection.COMPANION) block(rest.removeAt(0))?.let(::add)
+        // Breathing is one tap away, whatever the layout (« Accueil simple » and « du moment » included).
+        onOpenBreathe?.let { open -> add { BreatheButton(open) } }
         // A nap being timed stays in sight, whatever the layout.
         com.medipote.app.domain.Naps.running(state, now)?.let { since ->
             add { com.medipote.app.ui.sleep.NapTimerCard(since, now, onWake = onNapWake, onCancel = onNapCancel, compact = true) }
@@ -517,6 +521,13 @@ fun HomeScreen(
             // Room for the "+" button.
             Spacer(Modifier.height(if (quickAdd != null) 64.dp else 0.dp))
         }
+    }
+}
+
+@Composable
+private fun BreatheButton(onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text("🌬️  Respirer un moment")
     }
 }
 
