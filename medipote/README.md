@@ -937,3 +937,7 @@ Le lecteur de codes (services Google Play) est pré-téléchargé et vérifié a
 ## Capture du sommeil lue par lignes (1.65.2)
 
 Les durées des phases sont lues sur la capture de la liste « Stade de sommeil », nom et durée remis ensemble par ligne.
+
+## Lecteurs Google protégés (1.65.3)
+
+Règles R8 pour que le lecteur de captures et le scanner de boîtes (ML Kit) gardent leurs pièces dans la version finale.

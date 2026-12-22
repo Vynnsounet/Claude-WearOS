@@ -31,3 +31,9 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep class com.medipote.sync.**$$serializer { *; }
+
+# ML Kit (text reading of the sleep screenshots, code scanner) finds its parts through registrars named only in the
+# manifest (MlKitComponentDiscoveryService): without this R8 removes them and the reader fails with a NullPointerException.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class com.google.mlkit.**.*Registrar { <init>(); }
+-keep class com.google.mlkit.common.internal.MlKitComponentDiscoveryService { *; }

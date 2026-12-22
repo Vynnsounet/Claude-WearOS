@@ -1082,3 +1082,9 @@ Aussi dans cette version :
 - l'écran du graphique (heures « 23:07 – 10:30 », total « 9 h 34 », légende sans durées) n'est plus pris pour une durée de phase : rien n'est inventé, et le message demande la capture de la liste ;
 - si rien n'est reconnu, le message dit quelle capture choisir et montre le texte lu, ligne par ligne ;
 - non testé sur appareil : la lecture réelle (Google Play services) n'a pas pu être essayée ici ; seuls l'analyse du texte et les lignes de ta capture ont été testées.
+
+### 1.65.3 — le lecteur de captures et le scanner marchent enfin dans la version finale
+
+- cause trouvée : l'optimiseur de l'appli (R8) supprimait la pièce « TextRegistrar » du lecteur de texte de Google, qui n'est citée que dans le manifeste ; au premier usage, le lecteur plantait avec une `NullPointerException` (« Impossible de lire cette image ») ;
+  les pièces des lecteurs Google (ML Kit) sont maintenant protégées ;
+- la lecture ligne par ligne de la 1.65.2 est conservée ; non testé sur appareil (vérifié seulement que la pièce est bien présente dans l'APK).
