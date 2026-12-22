@@ -1060,3 +1060,17 @@ MédiPote est un aide-mémoire et ne remplace pas l'avis d'un médecin ou d'un p
 - accès : bouton « Respirer un moment » sur l'accueil (toujours là, même en Accueil simple et du moment), « Respirer » dans le bouton « + », Suivi › Esprit › Respirer, et la recherche ;
   « Ça ne va pas » et « Nuit difficile » lancent directement la séance (apaisante, ou souffle qui s'allonge pour la nuit) ;
 - l'ancien écran « Respirer » de « Ça ne va pas » est remplacé par celui-ci ; non testé sur appareil (vibrations et rythme à juger à la main).
+
+### 1.65.1 — Scanner de boîtes de médicaments
+
+- le lecteur de codes de Google (qui tourne dans les services Google Play) est maintenant demandé au téléphone dès l'installation et vérifié avant chaque scan ; s'il manque, l'appli le fait télécharger (une connexion est nécessaire une seule fois) ;
+- si le scan échoue, l'appli dit pourquoi (lecteur pas encore installé, appareil photo occupé…) au lieu d'un message vague ;
+- le lecteur accepte aussi les codes à barres 128 et QR, et lit la valeur affichée quand la valeur brute est vide ;
+- non testé sur appareil.
+
+Aussi dans cette version :
+
+- **Soins** : le bouton « Ajouter » ne se superpose plus au bouton « + Noter » ; dans l'onglet Soins, « Ajouter un traitement » est un bouton en haut de la liste ;
+- **Boutique du compagnon** : 11 nouveaux petits accessoires — chapeaux (jeune pousse, petit nuage), cou (ruban, chaîne de pâquerettes), visage (nez rosé, étoile sur le front),
+  pieds (chaussons à nœud), dos (grand nœud), objets (petit coussin, bougie douce à la flamme qui vacille), effet (trèfles qui montent) ; de 60 à 180 points.
+- **Rendez-vous** : à côté de « J'y suis allé·e », deux boutons — « Je n'y suis pas allé·e » (noté sans récompense, l'accueil ne redemande plus) et « J'ai décalé le rendez-vous » (ouvre le rendez-vous pour choisir la nouvelle date ; changer la date efface « allé·e » / « pas allé·e ») ; sur la page de préparation et sur « Après le rendez-vous ».

@@ -998,6 +998,27 @@ private fun DrawScope.drawGlasses(id: String, cx: Float, cy: Float, bw: Float, b
 private fun DrawScope.drawNeck(id: String, cx: Float, cy: Float, bw: Float, bh: Float, s: Float) {
     val y = cy + bh * 0.3f
     when (id) {
+        "neck_ribbon" -> {
+            val red = Color(0xFFE53935)
+            drawRoundRect(red, Offset(cx - bw * 0.33f, y - s * 0.011f), Size(bw * 0.66f, s * 0.022f), CornerRadius(s * 0.011f))
+            val c = Offset(cx, y + s * 0.004f)
+            val w = s * 0.05f
+            for (side in listOf(-1f, 1f)) drawPath(Path().apply {
+                moveTo(c.x, c.y); lineTo(c.x + side * w, c.y - w * 0.55f); lineTo(c.x + side * w, c.y + w * 0.55f); close()
+            }, Color(0xFFEF5350))
+            drawCircle(Color(0xFFB71C1C), w * 0.25f, c)
+        }
+        "neck_daisy" -> {
+            drawArc(Color(0xFF66BB6A), 10f, 160f, false, Offset(cx - bw * 0.36f, y - s * 0.05f), Size(bw * 0.72f, s * 0.1f), style = Stroke(s * 0.006f))
+            for (i in -3..3) {
+                val f = Offset(cx + i * bw * 0.1f, y + s * 0.05f * (1f - (i * i) / 9f) * 0.9f)
+                for (k in 0 until 5) {
+                    val a = k * 2 * PI / 5
+                    drawCircle(Color.White, s * 0.011f, f + Offset((cos(a) * s * 0.014f).toFloat(), (sin(a) * s * 0.014f).toFloat()))
+                }
+                drawCircle(Color(0xFFFFC107), s * 0.008f, f)
+            }
+        }
         "neck_bowtie" -> {
             val c = Offset(cx, y)
             val w = s * 0.08f
@@ -1117,6 +1138,22 @@ private fun DrawScope.drawNeck(id: String, cx: Float, cy: Float, bw: Float, bh: 
 
 private fun DrawScope.drawHat(id: String, cx: Float, top: Float, bw: Float, s: Float, base: Color, cy: Float, bh: Float) {
     when (id) {
+        "hat_sprout" -> {
+            val green = Color(0xFF66BB6A)
+            drawLine(Color(0xFF388E3C), Offset(cx, top + s * 0.01f), Offset(cx, top - s * 0.045f), s * 0.008f, StrokeCap.Round)
+            for (side in listOf(-1f, 1f)) drawPath(Path().apply {
+                moveTo(cx, top - s * 0.045f)
+                quadraticTo(cx + side * s * 0.07f, top - s * 0.11f, cx + side * s * 0.11f, top - s * 0.05f)
+                quadraticTo(cx + side * s * 0.05f, top - s * 0.02f, cx, top - s * 0.045f)
+                close()
+            }, green)
+        }
+        "hat_cloud" -> {
+            val c = Offset(cx, top - s * 0.04f)
+            val puffs = listOf(-0.075f to 0.008f, -0.035f to -0.012f, 0.03f to -0.014f, 0.075f to 0.008f, 0f to 0.014f)
+            puffs.forEach { (dx, dy) -> drawCircle(Color(0xFFB3D4F0), s * 0.039f, c + Offset(s * dx, s * dy)) }
+            puffs.forEach { (dx, dy) -> drawCircle(Color.White, s * 0.034f, c + Offset(s * dx, s * dy)) }
+        }
         "hat_bow" -> {
             val c = Offset(cx + bw * 0.18f, top + s * 0.03f)
             val w = s * 0.075f
@@ -1296,6 +1333,25 @@ private fun DrawScope.drawCapeBack(cx: Float, cy: Float, bw: Float, bh: Float, l
 private fun DrawScope.drawToy(id: String, cx: Float, cy: Float, bw: Float, bh: Float, s: Float, loop: Float) {
     val ground = cy + bh * 0.47f
     when (id) {
+        "toy_pillow" -> {
+            val c = Offset(cx - bw * 0.7f, ground - s * 0.05f)
+            drawRoundRect(Color(0xFFCE93D8), c - Offset(s * 0.075f, s * 0.045f), Size(s * 0.15f, s * 0.09f), CornerRadius(s * 0.03f))
+            drawRoundRect(Color(0xFF9C6FB0), c - Offset(s * 0.075f, s * 0.045f), Size(s * 0.15f, s * 0.09f), CornerRadius(s * 0.03f), style = Stroke(s * 0.004f))
+            drawHeart(c, s * 0.02f, Color.White.copy(alpha = 0.85f))
+        }
+        "toy_candle" -> {
+            val x = cx + bw * 0.7f
+            val flick = 1f + 0.15f * sin(loop * 4 * PI).toFloat()
+            drawOval(Color(0xFFB0BEC5), Offset(x - s * 0.04f, ground - s * 0.015f), Size(s * 0.08f, s * 0.025f))
+            drawRoundRect(Color(0xFFFFF3E0), Offset(x - s * 0.017f, ground - s * 0.1f), Size(s * 0.034f, s * 0.095f), CornerRadius(s * 0.006f))
+            drawLine(Color(0xFF5D4037), Offset(x, ground - s * 0.1f), Offset(x, ground - s * 0.11f), s * 0.003f)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFFFFE082).copy(alpha = 0.5f), Color(0xFFFFE082).copy(alpha = 0f)), Offset(x, ground - s * 0.125f), s * 0.07f),
+                s * 0.07f, Offset(x, ground - s * 0.125f),
+            )
+            drawOval(Color(0xFFFFA726), Offset(x - s * 0.01f, ground - s * (0.13f + 0.012f * flick)), Size(s * 0.02f, s * 0.028f * flick))
+            drawOval(Color(0xFFFFEE58), Offset(x - s * 0.005f, ground - s * 0.121f), Size(s * 0.01f, s * 0.014f * flick))
+        }
         "toy_balloon" -> {
             val hand = Offset(cx - bw * 0.52f, cy + bh * 0.1f)
             val sway = sin(loop * 2 * PI).toFloat() * s * 0.015f
@@ -1413,6 +1469,17 @@ private fun DrawScope.drawButterfly(c: Offset, s: Float, a: Double) {
 
 private fun DrawScope.drawEffect(id: String, cx: Float, cy: Float, bw: Float, bh: Float, s: Float, loop: Float) {
     when (id) {
+        "fx_clovers" -> for (i in 0 until 5) {
+            val t = (loop + i / 5f) % 1f
+            val a = sin(t * PI).toFloat()
+            val c = Offset(cx + bw * (-0.7f + i * 0.35f) + sin(t * 2 * PI).toFloat() * s * 0.02f, cy + bh * 0.3f - t * bh * 1.2f)
+            val r = s * 0.012f
+            for (k in 0 until 4) {
+                val ang = k * PI / 2 + t * 2
+                drawCircle(Color(0xFF43A047).copy(alpha = a), r, c + Offset((cos(ang) * r).toFloat(), (sin(ang) * r).toFloat()))
+            }
+            drawCircle(Color(0xFF2E7D32).copy(alpha = a), r * 0.5f, c)
+        }
         "fx_sparkles" -> {
             listOf(-0.6f to -0.6f, 0.62f to -0.5f, -0.7f to 0.1f, 0.68f to 0.2f, 0.1f to -0.95f, -0.3f to -0.85f).forEachIndexed { i, (x, y) ->
                 val t = (loop + i / 6f) % 1f

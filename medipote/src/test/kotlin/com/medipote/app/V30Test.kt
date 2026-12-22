@@ -117,6 +117,7 @@ class V30Test {
         assertEquals("a", HomeRules.followUpDue(AppState(appointments = listOf(a)), now)?.id)
         assertNull(HomeRules.followUpDue(AppState(appointments = listOf(a.copy(afterNotes = "Dose à 88"))), now))
         assertNull(HomeRules.followUpDue(AppState(appointments = listOf(a.copy(attended = true))), now))
+        assertNull(HomeRules.followUpDue(AppState(appointments = listOf(a.copy(missed = true))), now))
         assertNull(HomeRules.followUpDue(AppState(appointments = listOf(a.copy(dateTime = day.minusDays(5).atTime(9, 0)))), now))
         assertNull(HomeRules.followUpDue(AppState(appointments = listOf(a.copy(dateTime = day.plusDays(1).atTime(9, 0)))), now))
     }

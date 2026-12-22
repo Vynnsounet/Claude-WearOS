@@ -184,6 +184,8 @@ data class Appointment(
     val questions: List<String> = emptyList(),
     /** "I went": noted once the appointment has taken place. */
     val attended: Boolean = false,
+    /** "I did not go": the home stops asking about it. Moving the appointment to another day clears it. */
+    val missed: Boolean = false,
     /** What was said and decided, written after the appointment. */
     val afterNotes: String = "",
 )

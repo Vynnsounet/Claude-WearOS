@@ -45,6 +45,9 @@ fun AppointmentPrepScreen(
     attended: Boolean = false,
     canMarkAttended: Boolean = false,
     onAttended: () -> Unit = {},
+    missed: Boolean = false,
+    onMissed: () -> Unit = {},
+    onMoved: () -> Unit = {},
 ) {
     var question by rememberSaveable { mutableStateOf("") }
     WbPage("Préparer mon rendez-vous", embedded = false, onBack = onBack) {
@@ -100,8 +103,11 @@ fun AppointmentPrepScreen(
 
         if (attended) {
             Text("✓ Tu y es allé·e, bravo 💛", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        } else if (missed) {
+            Text("Noté : tu n'y es pas allé·e. Ce n'est pas grave.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onMoved, modifier = Modifier.fillMaxWidth()) { Text("📅  J'ai décalé : choisir la nouvelle date") }
         } else if (canMarkAttended) {
-            androidx.compose.material3.FilledTonalButton(onClick = onAttended) { Text("✓ J'y suis allé·e") }
+            AttendanceButtons(onAttended, onMissed, onMoved)
         }
         Button(onClick = { onShare(prep.asText()) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("📤  Partager ce résumé") }
         OutlinedButton(onClick = { onCopy(prep.asText()) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("📋  Copier le texte") }

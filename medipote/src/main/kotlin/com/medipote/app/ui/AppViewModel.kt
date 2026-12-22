@@ -746,6 +746,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         careReward { com.medipote.app.domain.Care.appointmentAttended(it, a.id, repo.now()) }
     }
 
+    /** "I did not go": no reward, no more questions about it; it can still be moved to another day. */
+    fun markMissed(a: com.medipote.app.data.Appointment) {
+        saveAppointment(a.copy(missed = true, attended = false))
+    }
+
     fun deleteAppointment(id: String) {
         repo.update { s -> s.copy(appointments = s.appointments.filterNot { it.id == id }) }
         reschedule()

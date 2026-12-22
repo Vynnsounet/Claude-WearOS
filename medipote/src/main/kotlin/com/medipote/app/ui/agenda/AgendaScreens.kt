@@ -299,7 +299,8 @@ fun AppointmentEditorScreen(
                                 dateTime = date.atTime(minute / 60, minute % 60), notes = notes.trim(),
                                 reminderMinutes = reminders.sortedDescending(),
                                 questions = existing?.questions.orEmpty(),
-                                attended = existing?.attended ?: false,
+                                attended = existing?.takeIf { it.dateTime == date.atTime(minute / 60, minute % 60) }?.attended ?: false,
+                                missed = existing?.takeIf { it.dateTime == date.atTime(minute / 60, minute % 60) }?.missed ?: false,
                                 afterNotes = existing?.afterNotes.orEmpty(),
                             ),
                         )

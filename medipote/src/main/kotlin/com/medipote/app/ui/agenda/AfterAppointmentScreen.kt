@@ -44,6 +44,8 @@ fun AfterAppointmentScreen(
     appointment: Appointment,
     onSaveNotes: (String) -> Unit,
     onAttended: () -> Unit,
+    onMissed: () -> Unit = {},
+    onMoved: () -> Unit = {},
     onTreatments: () -> Unit,
     onLabs: () -> Unit,
     onNext: () -> Unit,
@@ -79,11 +81,24 @@ fun AfterAppointmentScreen(
                     OutlinedButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("📅  Programmer le prochain rendez-vous") }
                 }
             }
-            if (!appointment.attended) {
-                OutlinedButton(onClick = onAttended, modifier = Modifier.fillMaxWidth()) { Text("✓  J'y suis allé·e") }
-            } else {
+            if (appointment.attended) {
                 Text("✓ Noté comme fait", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            } else if (appointment.missed) {
+                Text("Noté : tu n'y es pas allé·e. Ce n'est pas grave, tu peux le reprogrammer.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = onMoved, modifier = Modifier.fillMaxWidth()) { Text("📅  J'ai décalé : choisir la nouvelle date") }
+            } else {
+                AttendanceButtons(onAttended, onMissed, onMoved)
             }
         }
+    }
+}
+
+/** What became of an appointment: I went, I did not go, I moved it (opens the appointment to pick the new day). */
+@Composable
+fun AttendanceButtons(onAttended: () -> Unit, onMissed: () -> Unit, onMoved: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onAttended, modifier = Modifier.fillMaxWidth()) { Text("✓ J'y suis allé·e") }
+        OutlinedButton(onClick = onMissed, modifier = Modifier.fillMaxWidth()) { Text("✗  Je n'y suis pas allé·e") }
+        OutlinedButton(onClick = onMoved, modifier = Modifier.fillMaxWidth()) { Text("📅  J'ai décalé le rendez-vous") }
     }
 }

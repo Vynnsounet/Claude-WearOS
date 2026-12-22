@@ -264,6 +264,7 @@ class FeaturesTest {
     fun shopHasAllSlotsAndUniqueIds() {
         assertEquals(Shop.items.size, Shop.items.map { it.id }.toSet().size)
         assertTrue(Shop.items.size >= 55)
+        listOf("hat_sprout", "hat_cloud", "neck_ribbon", "neck_daisy", "face_nosepink", "face_starforehead", "feet_bows", "back_bow", "toy_pillow", "toy_candle", "fx_clovers").forEach { assertTrue(it, Shop.item(it) != null) }
         com.medipote.app.domain.Slot.entries.forEach { slot -> assertTrue(Shop.items.any { it.slot == slot }) }
     }
 }

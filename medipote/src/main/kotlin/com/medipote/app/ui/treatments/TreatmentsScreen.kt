@@ -107,8 +107,9 @@ fun TreatmentsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        // In the « Soins » tab the « + Noter » button already floats there: « Ajouter » becomes a button of the list.
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!embedded) ExtendedFloatingActionButton(
                 onClick = onAdd,
                 icon = { Icon(Icons.Rounded.Add, null) },
                 text = { Text("Ajouter") },
@@ -121,6 +122,15 @@ fun TreatmentsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Spacer(Modifier.height(4.dp)) }
+            if (embedded && treatments.isNotEmpty()) {
+                item {
+                    androidx.compose.material3.FilledTonalButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ajouter un traitement")
+                    }
+                }
+            }
             if (onboarding) {
                 item {
                     Text(
@@ -142,7 +152,7 @@ fun TreatmentsScreen(
                             Spacer(Modifier.height(8.dp))
                             Text("Aucun traitement", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Touche « Ajouter » pour chercher un médicament.",
+                                "Touche ici pour chercher un médicament.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

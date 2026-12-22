@@ -26,6 +26,12 @@ internal fun DrawScope.drawFaceItem(id: String, g: PetGeo) {
     val cheekY = g.eyeY + s * 0.057f + g.bh * 0.035f
     val cheekDx = g.eyeDx + g.bw * 0.075f
     when (id) {
+        "face_nosepink" -> {
+            val c = Offset(cx, (g.eyeY + g.mouth.y) / 2f + g.bh * 0.005f)
+            drawCircle(Color(0xFFFF8FA8).copy(alpha = 0.95f), s * 0.016f, c)
+            drawCircle(Color.White.copy(alpha = 0.7f), s * 0.005f, c + Offset(-s * 0.005f, -s * 0.006f))
+        }
+        "face_starforehead" -> drawStar(Offset(cx, g.eyeY - g.bh * 0.17f), s * 0.024f, Color(0xFFFFD54F), 5, 0.45f)
         "face_freckles" -> for (side in listOf(-1f, 1f)) listOf(-0.03f to -0.012f, 0.0f to 0.01f, 0.03f to -0.008f, 0.014f to 0.03f, -0.016f to 0.026f).forEach { (dx, dy) ->
             drawCircle(Color(0xFF9A5B3C).copy(alpha = 0.75f), s * 0.006f, Offset(cx + side * (cheekDx - 0.0f) + s * dx, cheekY + s * dy))
         }
@@ -98,6 +104,17 @@ internal fun DrawScope.drawFeetItem(id: String, g: PetGeo, shade: Color) {
     for (side in listOf(-1f, 1f)) {
         val x = g.cx + side * bw * 0.2f
         when (id) {
+            "feet_bows" -> {
+                val pink = Color(0xFFF8BBD0)
+                drawOval(pink, Offset(x - bw * 0.14f, y - bh * 0.1f), Size(bw * 0.28f, bh * 0.18f))
+                drawOval(Color(0xFFEC407A), Offset(x - bw * 0.14f, y - bh * 0.1f), Size(bw * 0.28f, bh * 0.18f), style = Stroke(s * 0.005f))
+                val c = Offset(x, y - bh * 0.035f)
+                val w = bw * 0.06f
+                for (e in listOf(-1f, 1f)) drawPath(Path().apply {
+                    moveTo(c.x, c.y); lineTo(c.x + e * w, c.y - w * 0.6f); lineTo(c.x + e * w, c.y + w * 0.6f); close()
+                }, Color(0xFFEC407A))
+                drawCircle(Color(0xFFAD1457), w * 0.22f, c)
+            }
             "feet_sneakers" -> {
                 drawOval(Color.White, Offset(x - bw * 0.135f, y - bh * 0.1f), Size(bw * 0.27f, bh * 0.18f))
                 drawOval(Color(0xFFE53935), Offset(x - bw * 0.135f, y - bh * 0.1f), Size(bw * 0.27f, bh * 0.18f), style = Stroke(s * 0.006f))
@@ -172,6 +189,19 @@ internal fun DrawScope.drawBackItem(id: String, g: PetGeo, loop: Float, front: B
         return
     }
     when (id) {
+        "back_bow" -> {
+            val c = Offset(cx, cy - bh * 0.02f)
+            val pink = Color(0xFFFF80AB)
+            for (side in listOf(-1f, 1f)) {
+                drawPath(Path().apply {
+                    moveTo(c.x, c.y); lineTo(c.x + side * bw * 0.68f, c.y - bh * 0.24f); lineTo(c.x + side * bw * 0.68f, c.y + bh * 0.24f); close()
+                }, pink)
+                drawPath(Path().apply {
+                    moveTo(c.x, c.y); lineTo(c.x + side * bw * 0.68f, c.y - bh * 0.24f); lineTo(c.x + side * bw * 0.68f, c.y + bh * 0.24f); close()
+                }, Color(0xFFEC407A), style = Stroke(s * 0.005f))
+            }
+            drawCircle(Color(0xFFEC407A), bw * 0.09f, c)
+        }
         "back_backpack" -> {
             val red = Color(0xFFE53935)
             drawRoundRect(red, Offset(cx - bw * 0.56f, cy - bh * 0.22f), Size(bw * 1.12f, bh * 0.6f), CornerRadius(s * 0.04f))

@@ -952,7 +952,7 @@ fun MediPoteApp(vm: AppViewModel) {
                                         else scanMessage = if (com.medipote.app.domain.CipCode.parse(raw) == null) "Ce code n'est pas celui d'une boîte de médicament. Essaie le code carré ou les barres." else "Cette boîte n'est pas dans la liste du téléphone : cherche-la par son nom."
                                     }
                                 },
-                                onFail = { scanMessage = "Le scanner n'a pas pu s'ouvrir. Cherche le médicament par son nom." },
+                                onFail = { scanMessage = com.medipote.app.ui.treatments.BoxScanner.explain(it) },
                             )
                         },
                         scanMessage = scanMessage,
@@ -1171,6 +1171,8 @@ fun MediPoteApp(vm: AppViewModel) {
                             a,
                             onSaveNotes = { vm.saveAfterNotes(a.id, it) },
                             onAttended = { vm.markAttended(a) },
+                            onMissed = { vm.markMissed(a) },
+                            onMoved = { nav.navigate("appointment?id=${a.id}") },
                             onTreatments = { nav.navigate("treatments") { launchSingleTop = true } },
                             onLabs = { nav.navigate("suivi?card=suivi:labs") { popUpTo("home") } },
                             onNext = { nav.navigate("appointment?date=$today&like=${a.id}") },
@@ -1491,6 +1493,9 @@ fun MediPoteApp(vm: AppViewModel) {
                             attended = a.attended,
                             canMarkAttended = !a.dateTime.isAfter(now.plusHours(2)),
                             onAttended = { vm.markAttended(a) },
+                            missed = a.missed,
+                            onMissed = { vm.markMissed(a) },
+                            onMoved = { nav.navigate("appointment?id=${a.id}") },
                             onCopy = { text ->
                                 val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Rendez-vous", text))
