@@ -1060,13 +1060,13 @@ private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType,
             val result = runCatching { PhaseScan.read(context, uri) }
             reading = false
             val text = result.getOrNull()
-            val found = text?.let(com.medipote.app.domain.PhaseText::parse).orEmpty()
+            val found = text?.let(com.medipote.app.domain.PhaseText::parseRows).orEmpty()
             if (text == null) {
                 val why = result.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(90)}" }.orEmpty()
                 message = "Impossible de lire cette image ($why). Vérifie que le téléphone est connecté à Internet pour le premier essai, ou saisis les durées à la main."
             } else if (found.isEmpty()) {
                 // The text the phone read, to see what is wrong: a screenshot of the zone is enough to improve the reading.
-                message = "Aucune phase reconnue. Texte lu sur l'image : « ${text.replace('\n', ' ').take(160).ifBlank { "rien" }} ». Tu peux saisir les durées à la main."
+                message = "Aucune phase reconnue : choisis la capture qui montre la liste « Stade de sommeil » (léger, profond, REM avec leur durée). Texte lu : « ${text.replace("\n", " | ").take(200).ifBlank { "rien" }} ». Tu peux aussi saisir les durées à la main."
             } else {
                 found.forEach { (t, m) -> minutes[t] = m }
                 message = "Lu sur l'image : " + found.entries.joinToString(", ") { "${it.key.label.lowercase()} ${Sleep.format(it.value)}" } + ". Vérifie les durées avant d'enregistrer."

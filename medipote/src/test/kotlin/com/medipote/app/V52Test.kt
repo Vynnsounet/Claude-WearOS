@@ -255,6 +255,20 @@ class V52Test {
     }
 
     @Test
+    fun theMobvoiStageListIsReadRowByRow() {
+        val stages = "Stade de sommeil Recommander\n5%-10%\nÉveillé 5% 31min\nREM 5% -15% 25min\nSommeil léger 76% +16% 7h17min\nSommeil profond 14% -6% 1h20min\nEnregistrement des ronflements"
+        assertEquals(
+            mapOf(SleepStageType.REM to 25, SleepStageType.LIGHT to 437, SleepStageType.DEEP to 80),
+            PhaseText.parseRows(stages),
+        )
+        // The graph screen has the total, the clock times and the legend, but no duration per phase: nothing is invented.
+        val graph = "23:07 - 10:30\n9h 34min\nQualité du sommeil 72%\n23:07 10:30\nÉveillé REM Sommeil léger Sommeil profond"
+        assertEquals(emptyMap<SleepStageType, Int>(), PhaseText.parseRows(graph))
+        // Typed on one line still works.
+        assertEquals(mapOf(SleepStageType.DEEP to 80), PhaseText.parseRows("Deep 1h20"))
+    }
+
+    @Test
     fun theTimeInEachPhaseIsReadFromTheTextOfAScreenshot() {
         val text = "Sommeil profond\n1 h 20 min\nSommeil léger\n3 h 10 min\nREM\n1 h 35 min\nÉveillé\n20 min"
         assertEquals(

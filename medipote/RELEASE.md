@@ -1074,3 +1074,11 @@ Aussi dans cette version :
 - **Boutique du compagnon** : 11 nouveaux petits accessoires — chapeaux (jeune pousse, petit nuage), cou (ruban, chaîne de pâquerettes), visage (nez rosé, étoile sur le front),
   pieds (chaussons à nœud), dos (grand nœud), objets (petit coussin, bougie douce à la flamme qui vacille), effet (trèfles qui montent) ; de 60 à 180 points.
 - **Rendez-vous** : à côté de « J'y suis allé·e », deux boutons — « Je n'y suis pas allé·e » (noté sans récompense, l'accueil ne redemande plus) et « J'ai décalé le rendez-vous » (ouvre le rendez-vous pour choisir la nouvelle date ; changer la date efface « allé·e » / « pas allé·e ») ; sur la page de préparation et sur « Après le rendez-vous ».
+
+### 1.65.2 — lecture des captures du sommeil (liste « Stade de sommeil »)
+
+- la capture est lue **ligne par ligne** : le nom (« Sommeil léger ») et sa durée (« 7h17min ») qui sont à la même hauteur sur l'écran sont remis ensemble, même si le lecteur de texte les sort en deux colonnes ;
+  c'est le cas de la liste « Stade de sommeil » de Mobvoi Health (Éveillé, REM, léger, profond) ;
+- l'écran du graphique (heures « 23:07 – 10:30 », total « 9 h 34 », légende sans durées) n'est plus pris pour une durée de phase : rien n'est inventé, et le message demande la capture de la liste ;
+- si rien n'est reconnu, le message dit quelle capture choisir et montre le texte lu, ligne par ligne ;
+- non testé sur appareil : la lecture réelle (Google Play services) n'a pas pu être essayée ici ; seuls l'analyse du texte et les lignes de ta capture ont été testées.

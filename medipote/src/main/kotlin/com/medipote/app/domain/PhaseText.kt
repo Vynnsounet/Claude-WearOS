@@ -28,6 +28,21 @@ object PhaseText {
     private fun fold(text: String): String =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
+    private val CLOCK = Regex("\\d{1,2}:\\d{2}")
+
+    /**
+     * Minutes per phase read from the rows of a screenshot (one row per line): the name and its duration must be on the same row.
+     * That keeps the clock times of a graph (« 23:07 – 10:30 », « 9 h 34 ») from being taken for a phase. Without rows
+     * (typed text), or when no row gives anything, falls back on [parse] — without the clock times, if there are several.
+     */
+    fun parseRows(text: String): Map<SleepStageType, Int> {
+        val result = LinkedHashMap<SleepStageType, Int>()
+        text.lines().forEach { line -> parse(line).forEach { (type, minutes) -> result.putIfAbsent(type, minutes) } }
+        if (result.isNotEmpty()) return result
+        if (text.lines().size > 1) return emptyMap()
+        return parse(if (CLOCK.findAll(text).count() >= 2) text.replace(CLOCK, " ") else text)
+    }
+
     /** Minutes per phase found in [text]; a phase that is not found is missing from the result. */
     fun parse(text: String): Map<SleepStageType, Int> {
         val t = fold(text)

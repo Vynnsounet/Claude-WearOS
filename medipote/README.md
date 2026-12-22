@@ -933,3 +933,7 @@ Le lecteur de codes (services Google Play) est pré-téléchargé et vérifié a
 ## Rendez-vous, boutique (1.65.1)
 
 « Je n'y suis pas allé·e » et « J'ai décalé le rendez-vous » à côté de « J'y suis allé·e » ; « Ajouter » (Soins) ne chevauche plus « + Noter » ; 11 accessoires de plus pour le compagnon.
+
+## Capture du sommeil lue par lignes (1.65.2)
+
+Les durées des phases sont lues sur la capture de la liste « Stade de sommeil », nom et durée remis ensemble par ligne.
