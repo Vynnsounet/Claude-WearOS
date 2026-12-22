@@ -946,7 +946,11 @@ fun MediPoteApp(vm: AppViewModel) {
                                 context,
                                 onCode = { raw ->
                                     scope.launch {
-                                        val directory = withContext(kotlinx.coroutines.Dispatchers.IO) { com.medipote.app.domain.MedicineDirectoryStore.get(context) }
+                                        val directory = runCatching { withContext(kotlinx.coroutines.Dispatchers.IO) { com.medipote.app.domain.MedicineDirectoryStore.get(context) } }.getOrNull()
+                                        if (directory == null) {
+                                            scanMessage = "La liste des boîtes n'a pas pu être chargée : cherche le médicament par son nom."
+                                            return@launch
+                                        }
                                         val box = directory.identify(raw)
                                         if (box != null) open(box)
                                         else scanMessage = if (com.medipote.app.domain.CipCode.parse(raw) == null) "Ce code n'est pas celui d'une boîte de médicament. Essaie le code carré ou les barres." else "Cette boîte n'est pas dans la liste du téléphone : cherche-la par son nom."

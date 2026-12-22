@@ -430,7 +430,7 @@ Rien n'est retiré : tout est regroupé par sujet, avec les mêmes écrans qu'av
 - Schéma du corps (face / dos) sous chaque symptôme noté, zones dans les statistiques du mois et le rapport médecin.
 - Précautions par médicament et écarts entre traitements (`Precautions`), alerte en tête de la liste.
 - Scan de boîte : `play-services-code-scanner` 16.1.0 (scanner exécuté par Google Play services, sans permission d'appli) +
-  `assets/cip.tsv.gz` (CIP13 → nom, BDPM, Licence Ouverte 2.0) à régénérer avec `python3 medipote/tools/build_cip_directory.py`.
+  `assets/cip.dat` (CIP13 → nom, BDPM, Licence Ouverte 2.0) à régénérer avec `python3 medipote/tools/build_cip_directory.py`.
   Vérifier après build que l'APK ne déclare toujours **pas** `INTERNET` (voir ci-dessous) ; non testé sur un vrai téléphone.
 
 ### 1.28.0 — Comprendre
@@ -1088,3 +1088,9 @@ Aussi dans cette version :
 - cause trouvée : l'optimiseur de l'appli (R8) supprimait la pièce « TextRegistrar » du lecteur de texte de Google, qui n'est citée que dans le manifeste ; au premier usage, le lecteur plantait avec une `NullPointerException` (« Impossible de lire cette image ») ;
   les pièces des lecteurs Google (ML Kit) sont maintenant protégées ;
 - la lecture ligne par ligne de la 1.65.2 est conservée ; non testé sur appareil (vérifié seulement que la pièce est bien présente dans l'APK).
+
+### 1.65.4 — le scanner de boîtes retrouve sa liste de médicaments
+
+- cause du plantage « FileNotFoundException: cip.tsv.gz » : l'outil de fabrication de l'appli retire l'extension « .gz » des fichiers inclus, donc la liste des boîtes (nom d'après le code CIP) n'était pas trouvée dans la version finale ; elle s'appelle maintenant `cip.dat` (même contenu) ;
+- si la liste ne se charge pas, un message s'affiche au lieu de fermer l'appli ;
+- le scan lui-même (caméra, lecture du code) fonctionne : le plantage venait après la lecture ; non testé de bout en bout sur appareil.

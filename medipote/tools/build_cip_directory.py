@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds src/main/assets/cip.tsv.gz: the CIP13 code of every medicine box on sale in France, with its name.
+"""Builds src/main/assets/cip.dat: the CIP13 code of every medicine box on sale in France, with its name.
 
 Source: Base de données publique des médicaments (ANSM, HAS, UNCAM), Licence Ouverte 2.0 (Etalab).
   https://base-donnees-publique.medicaments.gouv.fr/telechargement
@@ -36,7 +36,7 @@ def main(cis_path, cip_path, date):
                 cip = c[6].strip()
                 if len(cip) == 13 and cip.isdigit():
                     rows[cip] = names[c[0]]
-    out = "src/main/assets/cip.tsv.gz"
+    out = "src/main/assets/cip.dat"
     with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as g:
         g.write(f"# BDPM {date} - Licence Ouverte 2.0 - {len(rows)} boites\n")
         for cip in sorted(rows):

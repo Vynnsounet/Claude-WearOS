@@ -171,7 +171,7 @@ class V31Test {
 
     @Test
     fun theDirectoryShippedInTheAppReadsAndKnowsCommonBoxes() {
-        val asset = java.io.File("src/main/assets/cip.tsv.gz")
+        val asset = java.io.File("src/main/assets/cip.dat")
         assertTrue(asset.exists())
         val dir = asset.inputStream().use(MedicineDirectory::parse)
         assertTrue("${dir.size} boxes", dir.size > 15_000)

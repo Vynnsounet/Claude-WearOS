@@ -941,3 +941,7 @@ Les durées des phases sont lues sur la capture de la liste « Stade de sommeil 
 ## Lecteurs Google protégés (1.65.3)
 
 Règles R8 pour que le lecteur de captures et le scanner de boîtes (ML Kit) gardent leurs pièces dans la version finale.
+
+## Liste des boîtes (1.65.4)
+
+La liste CIP → nom est dans `assets/cip.dat` (gzip) ; l'extension « .gz » était retirée à la fabrication, d'où le plantage du scanner.

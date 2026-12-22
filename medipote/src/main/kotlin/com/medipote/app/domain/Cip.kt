@@ -46,7 +46,11 @@ class MedicineDirectory(private val byCip: Map<String, String>) {
     companion object {
         fun parse(input: InputStream): MedicineDirectory {
             val map = HashMap<String, String>(24_000)
-            GZIPInputStream(input).bufferedReader(Charsets.UTF_8).useLines { lines ->
+            // Gzip (the file as built) or plain text (what the build tools may hand over): told by the first two bytes.
+            val buffered = java.io.BufferedInputStream(input).also { it.mark(2) }
+            val gzip = buffered.read() == 0x1f && buffered.read() == 0x8b
+            buffered.reset()
+            (if (gzip) GZIPInputStream(buffered) else buffered).bufferedReader(Charsets.UTF_8).useLines { lines ->
                 lines.filter { !it.startsWith("#") }.forEach { line ->
                     val tab = line.indexOf('\t')
                     if (tab == 13) map[line.substring(0, 13)] = line.substring(14)
@@ -101,6 +105,6 @@ object MedicineDirectoryStore {
     @Volatile private var cached: MedicineDirectory? = null
 
     fun get(context: android.content.Context): MedicineDirectory = cached ?: synchronized(this) {
-        cached ?: context.applicationContext.assets.open("cip.tsv.gz").use(MedicineDirectory::parse).also { cached = it }
+        cached ?: context.applicationContext.assets.open("cip.dat").use(MedicineDirectory::parse).also { cached = it }
     }
 }
