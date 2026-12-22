@@ -1094,3 +1094,12 @@ Aussi dans cette version :
 - cause du plantage « FileNotFoundException: cip.tsv.gz » : l'outil de fabrication de l'appli retire l'extension « .gz » des fichiers inclus, donc la liste des boîtes (nom d'après le code CIP) n'était pas trouvée dans la version finale ; elle s'appelle maintenant `cip.dat` (même contenu) ;
 - si la liste ne se charge pas, un message s'affiche au lieu de fermer l'appli ;
 - le scan lui-même (caméra, lecture du code) fonctionne : le plantage venait après la lecture ; non testé de bout en bout sur appareil.
+
+### 1.66.0 — tous les médicaments vendus en France dans la recherche
+
+- la plus grande base libre et à jour pour la France : la **Base de données publique des médicaments** (ANSM, HAS, UNCAM, Licence Ouverte 2.0) ; 12 221 médicaments commercialisés (les 19 534 boîtes du scanner en font partie), avec leurs substances actives ;
+  les spécialités homéopathiques sont laissées de côté ; la base est dans l'appli (156 ko), rien n'est envoyé nulle part ;
+- « Ajouter un traitement » : sous les résultats du guide, une liste « Tous les médicaments vendus en France » cherche par nom (« Clamoxyl ») ou par molécule (« amoxicilline »), sans accents ni majuscules, plusieurs mots possibles (« clamoxyl 500 ») ; au moins 3 lettres ;
+- un médicament choisi dans cette liste ouvre l'éditeur avec son nom et son dosage (et les fiches du guide s'il y en a une) ;
+- le guide intégré (132 fiches détaillées) reste la référence pour les conseils ; la liste complète donne seulement le nom, le dosage et la molécule ;
+- à régénérer avec `python3 medipote/tools/build_medicine_index.py CIS_bdpm.txt CIS_CIP_bdpm.txt CIS_COMPO_bdpm.txt AAAA-MM` (fichiers du site de la base) ; non testé sur appareil.

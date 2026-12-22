@@ -51,7 +51,7 @@ class AppFlowTest {
         compose.onNodeWithText("Tes traitements en cours").assertExists()
         compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Ajouter")), useUnmergedTree = true).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("doliprane")
-        compose.onNodeWithText("Paracétamol").performClick()
+        compose.onAllNodesWithText("Paracétamol")[0].performClick()
         compose.onNodeWithText("Nouveau traitement").assertExists()
         compose.onNodeWithText("Enregistrer").performClick()
         compose.onNodeWithText("Paracétamol 500 mg").assertExists()

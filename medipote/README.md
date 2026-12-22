@@ -945,3 +945,7 @@ Règles R8 pour que le lecteur de captures et le scanner de boîtes (ML Kit) gar
 ## Liste des boîtes (1.65.4)
 
 La liste CIP → nom est dans `assets/cip.dat` (gzip) ; l'extension « .gz » était retirée à la fabrication, d'où le plantage du scanner.
+
+## Tous les médicaments de France (1.66)
+
+Recherche de tout médicament vendu en France par nom ou molécule (`assets/meds.dat`, 12 221 entrées, base publique des médicaments, Licence Ouverte 2.0), sous le guide intégré.

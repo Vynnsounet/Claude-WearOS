@@ -930,6 +930,10 @@ fun MediPoteApp(vm: AppViewModel) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     val scope = androidx.compose.runtime.rememberCoroutineScope()
                     var scanMessage by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    var medicines by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.medipote.app.domain.MedicineIndex?>(null) }
+                    LaunchedEffect(Unit) {
+                        medicines = runCatching { withContext(kotlinx.coroutines.Dispatchers.IO) { com.medipote.app.domain.MedicineIndexStore.get(context) } }.getOrNull()
+                    }
                     fun open(box: com.medipote.app.domain.MedicineBox) {
                         val strength = Uri.encode(box.strength)
                         val target = box.drug?.let { "editor?drug=${it.id}&strength=$strength" }
@@ -960,6 +964,8 @@ fun MediPoteApp(vm: AppViewModel) {
                             )
                         },
                         scanMessage = scanMessage,
+                        index = medicines,
+                        onPickMedicine = { open(com.medipote.app.domain.Medicines.box("", it.denomination)) },
                     )
                 }
                 composable(

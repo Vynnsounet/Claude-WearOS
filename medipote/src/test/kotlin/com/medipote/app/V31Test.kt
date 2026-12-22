@@ -181,6 +181,23 @@ class V31Test {
         assertEquals("25 µg", levo.strength)
     }
 
+    @Test
+    fun theWholeFrenchListIsSearchedByNameOrByMolecule() {
+        val index = java.io.File("src/main/assets/meds.dat").inputStream().use(com.medipote.app.domain.MedicineIndex::parse)
+        assertTrue("${index.size} medicines", index.size > 10_000)
+        assertTrue(index.search("doliprane").all { it.denomination.contains("DOLIPRANE", ignoreCase = true) } && index.search("doliprane").isNotEmpty())
+        // By molecule, accents and case ignored: the brands that hold amoxicillin.
+        val amox = index.search("AMOXICILLINE", 500)
+        assertTrue(amox.size > 20)
+        assertTrue(amox.any { it.denomination.startsWith("CLAMOXYL") })
+        // Several words, any order.
+        assertTrue(index.search("clamoxyl 500").all { it.denomination.contains("500") })
+        // Names that start with the word come first; too short a query gives nothing.
+        assertTrue(index.search("levothyrox").first().denomination.startsWith("LEVOTHYROX"))
+        assertTrue(index.search("do").isEmpty())
+        assertTrue(index.search("zzzzqq").isEmpty())
+    }
+
     // ───────────── Search ─────────────
     @Test
     fun scanAndBodyAreFindable() {

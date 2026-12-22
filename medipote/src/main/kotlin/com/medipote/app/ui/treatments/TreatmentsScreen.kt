@@ -402,9 +402,13 @@ fun DrugSearchScreen(
     onScan: (() -> Unit)? = null,
     /** What the last scan said, when it did not lead to a medication. */
     scanMessage: String? = null,
+    /** Every medicine on sale in France, to search by name or molecule beyond the guide; null while it loads. */
+    index: com.medipote.app.domain.MedicineIndex? = null,
+    onPickMedicine: (com.medipote.app.domain.MedicineEntry) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val results = remember(query) { DrugGuide.search(query) }
+    val everything = remember(query, index) { index?.search(query, 40).orEmpty() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (autoFocus) runCatching { focus.requestFocus() } }
     Scaffold(
@@ -477,6 +481,28 @@ fun DrugSearchScreen(
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                         modifier = Modifier.clickable { onPick(drug) },
                     )
+                }
+                if (everything.isNotEmpty()) {
+                    item {
+                        Text(
+                            "Tous les médicaments vendus en France (${index?.size ?: 0})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(everything.size, key = { "all-$it" }) { i ->
+                        val entry = everything[i]
+                        ListItem(
+                            headlineContent = { Text(entry.denomination, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = {
+                                Text(entry.substances.joinToString(", ").ifBlank { "—" }.replaceFirstChar(Char::uppercase), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            },
+                            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                            modifier = Modifier.clickable { onPickMedicine(entry) },
+                        )
+                    }
                 }
                 item {
                     Disclaimer(DrugGuide.DISCLAIMER, Modifier.padding(16.dp))
