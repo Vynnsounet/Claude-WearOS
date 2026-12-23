@@ -112,15 +112,27 @@ fun AgendaScreen(
     val past = appointments.filter { it.dateTime.isBefore(now.minusHours(1)) }.sortedByDescending { it.dateTime }
 
     Scaffold(
+        // No floating button here: « + Noter » already floats over the tabs, « Ajouter » is the first button of the list.
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { onNew(selectedDate) }, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Rendez-vous") })
-        },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            androidx.compose.material3.FilledTonalButton(onClick = { onNew(selectedDate) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Ajouter un rendez-vous")
+            }
+            // What is coming first; the calendar, then the old ones folded away.
+            SectionTitle("À venir")
+            if (upcoming.isEmpty()) {
+                Text(
+                    "Aucun rendez-vous prévu. Ajoute-les ici pour recevoir un rappel.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            upcoming.forEach { AppointmentCard(it, now) { onOpen(it) } }
             MonthCard(YearMonth.parse(month), today, selectedDate, byDay.keys, { month = it.toString() }) {
                 selected = if (selected == it.toString()) null else it.toString()
             }
@@ -132,17 +144,12 @@ fun AgendaScreen(
                 }
                 list.forEach { AppointmentCard(it, now) { onOpen(it) } }
             }
-            SectionTitle("À venir")
-            if (upcoming.isEmpty()) {
-                Text(
-                    "Aucun rendez-vous prévu. Ajoute-les ici pour recevoir un rappel.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            upcoming.forEach { AppointmentCard(it, now) { onOpen(it) } }
             if (past.isNotEmpty()) {
-                SectionTitle("Passés")
-                past.take(10).forEach { AppointmentCard(it, now, past = true) { onOpen(it) } }
+                var showPast by rememberSaveable { mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { showPast = !showPast }) {
+                    Text(if (showPast) "Masquer les rendez-vous passés" else "Voir les rendez-vous passés (${past.size})")
+                }
+                if (showPast) past.take(10).forEach { AppointmentCard(it, now, past = true) { onOpen(it) } }
             }
             if (checkups != null) CheckupsSection(checkups, today, onCheckupDone, onCheckupSave, onCheckupAdd, onCheckupDelete)
             Spacer(Modifier.height(72.dp))

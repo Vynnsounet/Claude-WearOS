@@ -1103,3 +1103,12 @@ Aussi dans cette version :
 - un médicament choisi dans cette liste ouvre l'éditeur avec son nom et son dosage (et les fiches du guide s'il y en a une) ;
 - le guide intégré (132 fiches détaillées) reste la référence pour les conseils ; la liste complète donne seulement le nom, le dosage et la molécule ;
 - à régénérer avec `python3 medipote/tools/build_medicine_index.py CIS_bdpm.txt CIS_CIP_bdpm.txt CIS_COMPO_bdpm.txt AAAA-MM` (fichiers du site de la base) ; non testé sur appareil.
+
+### 1.66.1 — rangement : bouton « + », Soins, Agenda, Documents, Statistiques
+
+- **le bouton « + Noter » n'est plus recouvert** : dans Soins, l'Agenda et les Documents, le bouton rond « Ajouter » / « Rendez-vous » est devenu un bouton en tête de liste (« Ajouter un traitement », « Ajouter un rendez-vous », « Ajouter un document ») ;
+- **menu « + Noter »** : les lignes sont rangées en quatre blocs — *Corps et soins* (médicament si besoin, douleur, symptôme, mesure, protection, rendez-vous), *Sommeil et soirée*, *Boire et habitudes*, *Esprit et détente* (respirer, journée douce, journal) ; le haut (journée, humeur) ne change pas ;
+- **Soins** : les traitements terminés sont repliés (« Voir les N traitements terminés ») ;
+- **Agenda** : « À venir » d'abord, puis le calendrier ; les rendez-vous passés sont repliés ;
+- **Statistiques › Vue d'ensemble** : « ce qui ressort » (les remarques) passe avant les tuiles de chiffres ;
+- non testé sur appareil.

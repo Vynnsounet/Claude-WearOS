@@ -104,22 +104,20 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                     Text("😊  Mon humeur", style = MaterialTheme.typography.titleMedium)
                     com.medipote.app.ui.motivation.FacePicker(entry.mental, "Humeur", { v -> done { actions.onMood(v) } })
                 }
-                QuickRow("🌬️", "Respirer un moment", "Se calmer, s'endormir, se concentrer", onClick = { done(actions.onBreathe) })
+
+                QuickGroup("Corps et soins")
                 QuickRow("💊", "Un médicament « si besoin »", if (prn.isEmpty()) "En ajouter un" else null, more = prn.isNotEmpty()) {
                     if (prn.isEmpty()) done(actions.onAddPrnTreatment) else page = QuickPage.PRN
                 }
-                QuickRow("🌙", "Ma nuit", if (state.sleep.any { it.date == today }) "Déjà notée : la modifier" else null, onClick = { done(actions.onSleep) })
-                val napRunning = com.medipote.app.domain.Naps.running(state, now) != null
-                QuickRow(
-                    "😴", if (napRunning) "Terminer ma sieste" else "Une sieste",
-                    if (napRunning) "Elle est en cours" else null, more = !napRunning,
-                ) { if (napRunning) done(actions.onNapWake) else page = QuickPage.NAP }
-                val followed = com.medipote.app.domain.Consumptions.kinds(state)
-                if (followed.isNotEmpty()) QuickRow("🍃", "Une consommation", followed.joinToString(", ") { it.label.lowercase() }, more = true) { page = QuickPage.HABIT }
                 QuickRow("🩹", "Une douleur", "Où, quand, à combien sur 10", onClick = { done(actions.onPain) })
-                QuickRow("🌆", "Ma soirée", "Café, repas, écrans… ce qui change mes nuits", onClick = { done(actions.onEvening) })
-                QuickRow("🥤", "Une autre boisson", "Soda, jus, café, lait… avec son sucre", onClick = { done(actions.onOtherDrink) })
-                QuickRow("💧", "Un verre d'eau", "${com.medipote.app.domain.Water.progress(com.medipote.app.domain.Water.ml(entry, state.settings.water), com.medipote.app.domain.Water.goalMl(state.settings.water))} aujourd'hui", onClick = { done(actions.onWater) })
+                if (com.medipote.app.domain.Wellbeing.enabled(state)) {
+                    QuickRow("🌡️", "Un symptôme", com.medipote.app.ui.HubPreviews.symptoms(state, now), onClick = { done(actions.onSymptoms) })
+                }
+                if (measures.isNotEmpty()) {
+                    QuickRow("🩺", "Une mesure", measures.joinToString(", ") { it.label.lowercase() }, more = measures.size > 1) {
+                        if (measures.size == 1) done { actions.onMeasure(measures.single()) } else page = QuickPage.MEASURE
+                    }
+                }
                 if (menstruating) {
                     QuickRow(
                         "🩸", "Une protection",
@@ -127,17 +125,29 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
                         more = true,
                     ) { page = QuickPage.PRODUCT }
                 }
-                if (measures.isNotEmpty()) {
-                    QuickRow("🩺", "Une mesure", measures.joinToString(", ") { it.label.lowercase() }, more = measures.size > 1) {
-                        if (measures.size == 1) done { actions.onMeasure(measures.single()) } else page = QuickPage.MEASURE
-                    }
-                }
+                QuickRow("📅", "Un rendez-vous", null, onClick = { done(actions.onAppointment) })
+
+                QuickGroup("Sommeil et soirée")
+                QuickRow("🌙", "Ma nuit", if (state.sleep.any { it.date == today }) "Déjà notée : la modifier" else null, onClick = { done(actions.onSleep) })
+                val napRunning = com.medipote.app.domain.Naps.running(state, now) != null
+                QuickRow(
+                    "😴", if (napRunning) "Terminer ma sieste" else "Une sieste",
+                    if (napRunning) "Elle est en cours" else null, more = !napRunning,
+                ) { if (napRunning) done(actions.onNapWake) else page = QuickPage.NAP }
+                QuickRow("🌆", "Ma soirée", "Café, repas, écrans… ce qui change mes nuits", onClick = { done(actions.onEvening) })
+
+                QuickGroup("Boire et habitudes")
+                QuickRow("💧", "Un verre d'eau", "${com.medipote.app.domain.Water.progress(com.medipote.app.domain.Water.ml(entry, state.settings.water), com.medipote.app.domain.Water.goalMl(state.settings.water))} aujourd'hui", onClick = { done(actions.onWater) })
+                QuickRow("🥤", "Une autre boisson", "Soda, jus, café, lait… avec son sucre", onClick = { done(actions.onOtherDrink) })
+                val followed = com.medipote.app.domain.Consumptions.kinds(state)
+                if (followed.isNotEmpty()) QuickRow("🍃", "Une consommation", followed.joinToString(", ") { it.label.lowercase() }, more = true) { page = QuickPage.HABIT }
+
+                QuickGroup("Esprit et détente")
+                QuickRow("🌬️", "Respirer un moment", "Se calmer, s'endormir, se concentrer", onClick = { done(actions.onBreathe) })
                 if (com.medipote.app.domain.Wellbeing.enabled(state)) {
-                    QuickRow("🌡️", "Un symptôme", com.medipote.app.ui.HubPreviews.symptoms(state, now), onClick = { done(actions.onSymptoms) })
                     QuickRow("💛", "Journée douce", "Missions et tâches en petites étapes", onClick = { done(actions.onSoftDay) })
                 }
                 QuickRow("📖", "Mon journal", "Forme, symptômes, notes", onClick = { done(actions.onJournal) })
-                QuickRow("📅", "Un rendez-vous", null, onClick = { done(actions.onAppointment) })
             }
             QuickPage.PRN -> {
                 BackRow("Un médicament « si besoin »") { page = QuickPage.MAIN }
@@ -181,6 +191,17 @@ fun QuickAddContent(state: AppState, now: LocalDateTime, actions: QuickAddAction
             }
         }
     }
+}
+
+/** A small title over a set of rows, so the long list reads in blocks. */
+@Composable
+private fun QuickGroup(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 0.dp),
+    )
 }
 
 @Composable

@@ -949,3 +949,7 @@ La liste CIP → nom est dans `assets/cip.dat` (gzip) ; l'extension « .gz » é
 ## Tous les médicaments de France (1.66)
 
 Recherche de tout médicament vendu en France par nom ou molécule (`assets/meds.dat`, 12 221 entrées, base publique des médicaments, Licence Ouverte 2.0), sous le guide intégré.
+
+## Rangement (1.66.1)
+
+Menu « + » en quatre blocs ; plus de bouton rond sur Soins, Agenda et Documents (bouton en tête de liste) ; anciens traitements et rendez-vous repliés ; remarques en tête des statistiques.

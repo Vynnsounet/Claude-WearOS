@@ -127,22 +127,8 @@ fun DocumentsScreen(documents: List<HealthDocument>, onTakePhoto: () -> Unit, on
     var menu by remember { mutableStateOf(false) }
     val shown = documents.filter { filter == null || it.category == filter }
     Scaffold(
+        // No floating button here: « + Noter » already floats over the tabs, « Ajouter » is the first button of the list.
         contentWindowInsets = WindowInsets(0),
-        floatingActionButton = {
-            Box {
-                ExtendedFloatingActionButton(onClick = { menu = true }, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Ajouter") })
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Prendre une photo") }, leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
-                        onClick = { menu = false; onTakePhoto() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Importer un fichier (PDF, image)") }, leadingIcon = { Icon(Icons.Outlined.FileUpload, null) },
-                        onClick = { menu = false; onImport() },
-                    )
-                }
-            }
-        },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
@@ -151,6 +137,25 @@ fun DocumentsScreen(documents: List<HealthDocument>, onTakePhoto: () -> Unit, on
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Box {
+                    androidx.compose.material3.FilledTonalButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ajouter un document")
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Prendre une photo") }, leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
+                            onClick = { menu = false; onTakePhoto() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Importer un fichier (PDF, image)") }, leadingIcon = { Icon(Icons.Outlined.FileUpload, null) },
+                            onClick = { menu = false; onImport() },
+                        )
+                    }
+                }
+            }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("Tous (${documents.size})") }) }

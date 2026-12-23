@@ -99,6 +99,7 @@ fun TreatmentsScreen(
     onPharmacy: (() -> Unit)? = null,
 ) {
     val (current, finished) = treatments.partition { it.endDate == null || !it.endDate.isBefore(today) }
+    var showFinished by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         contentWindowInsets = if (embedded) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,
         topBar = {
@@ -170,8 +171,13 @@ fun TreatmentsScreen(
                 }
             }
             if (finished.isNotEmpty()) {
-                item { SectionTitle("Terminés") }
-                items(finished, key = { it.id }) { TreatmentCard(it, today, onClick = { onEdit(it) }, onRefill = { onRefill(it) }, finished = true) }
+                // The old ones are an archive: folded, so the page shows what is happening now.
+                item {
+                    androidx.compose.material3.TextButton(onClick = { showFinished = !showFinished }) {
+                        Text(if (showFinished) "Masquer les traitements terminés" else "Voir les ${finished.size} traitement${if (finished.size > 1) "s" else ""} terminé${if (finished.size > 1) "s" else ""}")
+                    }
+                }
+                if (showFinished) items(finished, key = { it.id }) { TreatmentCard(it, today, onClick = { onEdit(it) }, onRefill = { onRefill(it) }, finished = true) }
             }
             if (onboarding) {
                 item {

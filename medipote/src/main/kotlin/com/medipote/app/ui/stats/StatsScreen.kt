@@ -173,6 +173,13 @@ private fun OverviewTab(state: AppState, now: LocalDateTime, period: Period, onR
             .flatMap { r -> r.insights.filter { it.tone == Tone.WARN }.map { it.copy(text = "${r.name} : ${it.text.replaceFirstChar { c -> c.lowercase() }}") } }
     }
 
+    // What stands out comes first, then the tiles.
+    val notes = report.insights +
+        prnInsights +
+        sleep.insights.filter { it.tone != Tone.INFO }.map { it.copy(text = "Sommeil : ${it.text.replaceFirstChar { c -> c.lowercase() }}") } +
+        (if (wellbeing) Wellbeing.insights(state, today).map { Insight(it, Tone.INFO) } else emptyList())
+    InsightsCard(notes)
+
     val rate = report.rate.value
     val before = report.previousRate.value
     val delta = if (rate != null && before != null && report.previousRate.decided >= 3) ((rate - before) * 100).roundToInt() else null
@@ -238,11 +245,6 @@ private fun OverviewTab(state: AppState, now: LocalDateTime, period: Period, onR
         }
     }
 
-    val notes = report.insights +
-        prnInsights +
-        sleep.insights.filter { it.tone != Tone.INFO }.map { it.copy(text = "Sommeil : ${it.text.replaceFirstChar { c -> c.lowercase() }}") } +
-        (if (wellbeing) Wellbeing.insights(state, today).map { Insight(it, Tone.INFO) } else emptyList())
-    InsightsCard(notes)
 
     androidx.compose.material3.OutlinedButton(onClick = onReport, modifier = Modifier.fillMaxWidth()) {
         Icon(androidx.compose.material.icons.Icons.Outlined.PictureAsPdf, null, Modifier.size(18.dp))
