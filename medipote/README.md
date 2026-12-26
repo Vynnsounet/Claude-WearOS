@@ -957,3 +957,7 @@ Menu « + » en quatre blocs ; plus de bouton rond sur Soins, Agenda et Document
 ## Phases sans double compte (1.66.2)
 
 Les phases de sommeil qui se chevauchent sont comptées une seule fois ; avertissement si leur total dépasse la nuit.
+
+## Caler le coucher (1.66.3)
+
+Si les phases d'une nuit durent plus que la nuit, un bouton propose l'heure de coucher qui les ferait tenir.

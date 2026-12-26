@@ -964,7 +964,12 @@ fun SleepEditorScreen(
                 Text("Ajouter un réveil")
             }
 
-            if (!blank) PhasesCard(phaseMinutes, existing?.staged == true, night.inBedMinutes)
+            if (!blank) PhasesCard(
+                phaseMinutes, existing?.staged == true, night.inBedMinutes,
+                // If the watch's phases last longer than the night, its start was probably cut: the bedtime they point to.
+                fitBedtime = { total -> Math.floorMod(wakeMinute - (total + latency + night.awakeMinutes), 24 * 60) },
+                onFitBedtime = { bedMinute = it },
+            )
 
             SectionTitle("Comment était ta nuit ?")
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -1045,7 +1050,7 @@ fun SleepEditorScreen(
 
 /** The time in each phase of sleep, typed in or read from a screenshot of the watch's app (the person checks before saving). */
 @Composable
-private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType, Int>, measured: Boolean, inBedMinutes: Int = 0) {
+private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType, Int>, measured: Boolean, inBedMinutes: Int = 0, fitBedtime: (Int) -> Int = { 0 }, onFitBedtime: (Int) -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
@@ -1114,6 +1119,12 @@ private fun PhasesCard(minutes: MutableMap<com.medipote.app.data.SleepStageType,
                     "À vérifier : les phases durent ${Sleep.format(phaseTotal)} en tout, plus que la nuit (${Sleep.format(inBedMinutes)} au lit).",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                 )
+                val fit = fitBedtime(phaseTotal)
+                if (phaseTotal < 24 * 60) {
+                    TextButton(onClick = { onFitBedtime(fit) }) {
+                        Text("Si la montre a raison, caler le coucher vers %02d:%02d".format(fit / 60, fit % 60))
+                    }
+                }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

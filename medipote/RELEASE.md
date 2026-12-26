@@ -1120,3 +1120,10 @@ Aussi dans cette version :
 - maintenant chaque minute de la nuit n'est comptée qu'une fois (profond avant paradoxal, paradoxal avant léger quand deux phases se recouvrent) ;
 - dans le formulaire d'une nuit, un message « À vérifier » apparaît si les phases (saisies, lues sur une capture ou importées) durent plus que la nuit ;
 - les nuits déjà enregistrées se corrigent d'elles-mêmes à l'affichage ; non testé sur appareil.
+
+### 1.66.3 — phases plus longues que la nuit : caler le coucher
+
+- cas vu sur une nuit : l'application Mobvoi Health elle-même affiche « 05:34 – 12:58 » (7 h 24) mais 10 h 46 de sommeil (éveillé 37 min + REM 1 h 24 + léger 7 h 34 + profond 1 h 11) : ses propres durées ne tiennent pas dans la plage d'heures qu'elle indique ;
+  MédiPote reprenait fidèlement ces durées (ce n'était pas un calcul faux de l'appli) ;
+- quand les phases durent plus que la nuit, le message « À vérifier » propose un bouton « Si la montre a raison, caler le coucher vers HH:MM » (réveil moins les phases, l'endormissement et les réveils) ; à toi de décider : sans toucher au bouton, rien ne change ;
+- non testé sur appareil.
