@@ -1112,3 +1112,11 @@ Aussi dans cette version :
 - **Agenda** : « À venir » d'abord, puis le calendrier ; les rendez-vous passés sont repliés ;
 - **Statistiques › Vue d'ensemble** : « ce qui ressort » (les remarques) passe avant les tuiles de chiffres ;
 - non testé sur appareil.
+
+### 1.66.2 — phases du sommeil : plus de minutes comptées deux fois
+
+- constat sur une nuit (coucher 5 h 34, réveil 12 h 58, 6 h 57 de sommeil) : les phases affichaient 1 h 11 + 7 h 34 + 1 h 24 = 10 h 09, plus que la nuit entière ;
+- les durées « 6 h 57 de sommeil » et « au lit 7 h 24 » étaient justes (7 h 24 moins l'endormissement et les réveils) ; c'est le total des **phases** qui était gonflé : quand la montre écrit des phases qui se chevauchent (une phase par-dessus une autre, ou la même deux fois), chaque minute était comptée autant de fois ;
+- maintenant chaque minute de la nuit n'est comptée qu'une fois (profond avant paradoxal, paradoxal avant léger quand deux phases se recouvrent) ;
+- dans le formulaire d'une nuit, un message « À vérifier » apparaît si les phases (saisies, lues sur une capture ou importées) durent plus que la nuit ;
+- les nuits déjà enregistrées se corrigent d'elles-mêmes à l'affichage ; non testé sur appareil.

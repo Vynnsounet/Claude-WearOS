@@ -165,4 +165,27 @@ class V59Test {
         assertTrue(com.medipote.app.domain.Breathing.afterWords(pursed, com.medipote.app.domain.Breathing.Feeling.NOT_YET).contains("15"))
         assertTrue(!com.medipote.app.domain.Breathing.afterWords(calm, com.medipote.app.domain.Breathing.Feeling.NOT_YET).contains("15"))
     }
+
+    @Test
+    fun overlappingPhaseRecordsAreCountedOnlyOnce() {
+        val bed = java.time.LocalDateTime.of(2026, 12, 26, 5, 34)
+        val wake = bed.plusMinutes(444)
+        fun st(t: SleepStageType, from: Int, to: Int) = com.medipote.app.data.SleepStage(t, bed.plusMinutes(from.toLong()), bed.plusMinutes(to.toLong()))
+        // A watch that writes « light » over the whole night, then deep and REM inside it: the night is not 3 times as long.
+        val night = SleepNight(
+            date = LocalDate.of(2026, 12, 26), bedtime = bed, wakeTime = wake,
+            stages = listOf(st(SleepStageType.LIGHT, 0, 444), st(SleepStageType.DEEP, 30, 100), st(SleepStageType.REM, 300, 384)),
+        )
+        assertEquals(70, night.phaseMinutes(SleepStageType.DEEP))
+        assertEquals(84, night.phaseMinutes(SleepStageType.REM))
+        assertEquals(444 - 70 - 84, night.phaseMinutes(SleepStageType.LIGHT))
+        assertEquals(444, SleepStageType.entries.sumOf { night.phaseMinutes(it) })
+        // The same record twice counts once.
+        val twice = night.copy(stages = listOf(st(SleepStageType.DEEP, 0, 60), st(SleepStageType.DEEP, 0, 60)))
+        assertEquals(60, twice.phaseMinutes(SleepStageType.DEEP))
+        // Phases that follow each other are simply added.
+        val plain = night.copy(stages = listOf(st(SleepStageType.LIGHT, 0, 100), st(SleepStageType.DEEP, 100, 150), st(SleepStageType.LIGHT, 150, 200)))
+        assertEquals(150, plain.phaseMinutes(SleepStageType.LIGHT))
+        assertEquals(50, plain.phaseMinutes(SleepStageType.DEEP))
+    }
 }

@@ -953,3 +953,7 @@ Recherche de tout médicament vendu en France par nom ou molécule (`assets/meds
 ## Rangement (1.66.1)
 
 Menu « + » en quatre blocs ; plus de bouton rond sur Soins, Agenda et Documents (bouton en tête de liste) ; anciens traitements et rendez-vous repliés ; remarques en tête des statistiques.
+
+## Phases sans double compte (1.66.2)
+
+Les phases de sommeil qui se chevauchent sont comptées une seule fois ; avertissement si leur total dépasse la nuit.

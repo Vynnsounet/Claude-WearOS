@@ -320,7 +320,26 @@ data class SleepNight(
     /** Time per phase typed by hand or read from a screenshot, when there is no timed [stages] list. */
     val phaseTotals: List<SleepPhaseTotal> = emptyList(),
 ) {
-    fun stageMinutes(type: SleepStageType): Int = stages.filter { it.type == type }.sumOf { it.minutes }
+    /**
+     * Minutes in a phase over the timed phases of a watch. Every minute of the night counts once: some watches write
+     * records that overlap (one phase over another, the same phase twice), which would add up to more than the night.
+     * Where they overlap, deep wins over REM, and REM over light.
+     */
+    fun stageMinutes(type: SleepStageType): Int = stageTotals()[type] ?: 0
+
+    private fun stageTotals(): Map<SleepStageType, Int> {
+        val sorted = stages.sortedBy { it.start }
+        val clean = sorted.zipWithNext().all { (a, b) -> !b.start.isBefore(a.end) }
+        if (clean) return sorted.groupBy { it.type }.mapValues { (_, g) -> g.sumOf { it.minutes } }
+        val rank = mapOf(SleepStageType.DEEP to 0, SleepStageType.REM to 1, SleepStageType.LIGHT to 2)
+        val points = sorted.flatMap { listOf(it.start, it.end) }.distinct().sorted()
+        val totals = HashMap<SleepStageType, Long>()
+        points.zipWithNext().forEach { (from, to) ->
+            val winner = sorted.filter { !it.start.isAfter(from) && !it.end.isBefore(to) }.minByOrNull { rank[it.type] ?: 3 } ?: return@forEach
+            totals[winner.type] = (totals[winner.type] ?: 0L) + java.time.Duration.between(from, to).toMinutes()
+        }
+        return totals.mapValues { it.value.toInt() }
+    }
 
     val staged: Boolean get() = stages.isNotEmpty() && !noSleep
 
